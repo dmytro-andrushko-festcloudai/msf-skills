@@ -1,0 +1,34 @@
+# Page JSON
+
+```json
+{
+  "data": {
+    "root": { "props": { "title": "Home" } },
+    "content": [
+      { "type": "Stack", "props": { "id": "site-header", "as": "header", "children": [] } },
+      { "type": "HeroSection", "props": { "id": "hero", "as": "section", "children": [] } },
+      { "type": "Stack", "props": { "id": "site-footer", "as": "footer", "children": [] } }
+    ]
+  }
+}
+```
+
+- A block is `{ type, props }`. Children are in `props.children`. Every block has a unique `props.id`; keep ids when editing.
+- `site-header` and `site-footer` are shared by all pages of a site in one language. `pull` returns them composed into the page, and saving a page saves them too. Send them back unchanged unless you mean to change them.
+- Per-device values go in `props.adaptive`: `{ "tablet": { "columns": 2 }, "mobile": { "columns": 1 } }`.
+- The draft has revisions; the editor can restore an earlier one.
+
+## Theme
+
+`PATCH /api/stores/<id>` with the whole theme (no merging):
+
+```json
+{ "theme": { "colors": { "primary": { "source": "#b8c635" }, "secondary": { "source": "#af1f24" }, "accent": { "source": "#977241" } },
+  "neutrals": { "bg": "#fff7e7", "surface": "#f5e6ce", "text": "#540708" }, "fonts": { "heading": "Georgia", "body": "Open Sans" } } }
+```
+
+Fonts are a closed list: `system-ui`, `Inter`, `Georgia`, `Merriweather`, `Roboto`, `Open Sans`.
+
+## Site logo
+
+`{ "settings": { "branding": { "logo": { "mediaId": "...", "src": "...", "alt": "..." } } } }` with a picture of kind `logo`. The header and footer show it instead of the logo in their own props.

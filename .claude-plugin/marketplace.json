@@ -1,0 +1,11 @@
+{
+  "name": "msf-skills",
+  "owner": { "name": "Dmytro Andrushko" },
+  "plugins": [
+    {
+      "name": "storefront",
+      "source": "./plugins/storefront",
+      "description": "Skills for building multi-storefront site pages"
+    }
+  ]
+}
