@@ -1,0 +1,46 @@
+---
+name: storefront-from-url
+description: Use when someone gives the address of an existing website and wants the same site on the multi-storefront (MSF) PoC - copy, clone, migrate or recreate a shop, landing or brand site "like this link", with its pages, colours, fonts, typography and products. For one page from a Figma frame or screenshot use storefront-page-json.
+---
+
+# A storefront site from a reference address
+
+Recreate the reference with our theme, blocks and shop, on a local dev server, as drafts. Design comes first: capture, then theme, then pages.
+
+## Rules
+
+- The rules of `storefront-page-json` apply (local server only, drafts only, block props from the schema). Read its `references/pitfalls.md` and this skill's `references/pitfalls.md`.
+- Copy a site only for its owner or with their permission. Ask once if the request does not say.
+- Always create a new site. Never fill an existing one unless asked.
+- **Fonts:** a commercial font needs the person's confirmation that they may use it, before `--rights-confirmed`.
+- **Mocked data is allowed here, and is always reported.** When the reference has no readable products, create 8 to 12 in the theme of the site, some with `compareAt`. Missing texts (delivery terms, About) stay placeholders in square brackets.
+
+## Workflow
+
+`SF=<this skill>/scripts`, `PAGE=<this skill>/../storefront-page-json/scripts`. Set `STOREFRONT_REPO` to the checkout whose dev server runs. Work in an empty scratch folder.
+
+1. **Capture.** `node $SF/capture.mjs ref <home> <category> <product> [other pages]`. Take links from `ref/01-*/page.json` and `/sitemap.xml`; one page of each kind is enough. Look at every screenshot.
+2. **Typography.** `python3 $SF/typography.py ref/*/page.json typography.json`. It names the heading and body families, sizes and line heights per variant, and lists every source style with its variant and the `customCss` the theme cannot hold (weight, uppercase, letter spacing). Put that `customCss` on the matching `Text` blocks. Check the result against the screenshots: a price or a logo can pose as a heading.
+3. **Fonts.** In this order:
+   - The family is one of `THEME_FONTS` (`block-schema/src/theme-rules.ts`): name it in `theme.fonts`, upload nothing.
+   - Otherwise take the files from `ref/fonts/` and `ref/fonts.json`, then `python3 $SF/site.py font <site> regular.woff2 bold.woff2 --name "Brand" --use heading|body|both --rights-confirmed`.
+   - A file with a `unicode-range` in `fonts.json` is one subset (often Latin only). Get the full file, and check Cyrillic in the preview.
+   - No file captured (installed locally, or blocked): choose the closest theme font and say so.
+4. **Create.** `python3 $SF/site.py create "<Name>" <subdomain>` makes a shop site. Cart, checkout, order, products, product, category, terms and privacy pages come with it: do not build them.
+5. **Theme.** Write `theme.json` (`{"colors": {"primary": "#...", "secondary": "#...", "accent": "#..."}, "neutrals": {"bg", "surface", "text"}, "fonts": {"heading", "body"}}`) from the `colors` of `page.json`, then `python3 $SF/site.py theme <site> theme.json --typography typography.json`.
+6. **Pictures.** Download logo, favicon, slides, tiles and product photos into the scratch folder. Ask for the large file (drop `_small`, `_thumb` and size suffixes). Hidden slides are in the DOM but not on the screenshot. Upload with `python3 $PAGE/storefront.py upload <site> <file> [--folder ...]`.
+
+   **Logo and favicon** are site settings: `python3 $SF/site.py branding <site> --logo logo.png --favicon favicon.png --alt "Brand"`. Set both. For the favicon take the largest square PNG from `icons` in `page.json`; `/favicon.ico` is the last resort and is converted. With only an SVG, render it to PNG first. If the reference has no icon at all, say so in the report instead of reusing a wide logo.
+7. **Products.** `python3 $SF/site.py products <site> products.json` (`title`, `price` number, `compareAt`, `sku`, `description`, `picture` path).
+8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, keep header and footer blocks and change their props, replace the rest, push. Set the header menu, footer links and social icons.
+9. **Compare.** `node $PAGE/shot.mjs <site> <slug> out` for every page, read both widths next to `ref/`, fix, repeat until only the known limits differ.
+10. **Report** in the person's language: address of the site, pages, what matches, whether the logo and the favicon are set, what is approximated and why, every mocked product and placeholder, and that nothing is published.
+
+## Known limits (report them, do not work around them)
+
+| Reference has | We have |
+| --- | --- |
+| Its own categories | No API creates categories or puts own products in them. Tiles are a `Grid` of linked `Stack`s that open `/products` |
+| Its own product card | One card look, set by the theme only |
+| Weight, case, spacing per style | The theme holds size and line per variant; the rest is `customCss` on a `Text`. Shop blocks keep theirs |
+| Scripts, animations, widgets | No HTML or script blocks |

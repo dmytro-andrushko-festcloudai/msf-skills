@@ -1,0 +1,42 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
+from typography import family_name, match
+
+
+def sample(tag, size, chars, weight=400, line=None, family='Montserrat', transform='none'):
+    return {'tag': tag, 'family': family, 'size': size, 'line': line or size * 1.5, 'weight': weight, 'chars': chars, 'transform': transform, 'spacing': 0}
+
+
+class Match(unittest.TestCase):
+    def test_body_is_the_size_with_the_most_text(self):
+        result = match([sample('p', 14, 900), sample('p', 18, 100)])
+        self.assertEqual(result['type']['body'], {'size': 14, 'line': 21})
+
+    def test_headings_are_ordered_by_size(self):
+        result = match([sample('p', 14, 900), sample('h2', 24, 40, 700, 32), sample('h1', 40, 20, 700, 48), sample('div', 19, 30, 600)])
+        self.assertEqual([result['type'][v]['size'] for v in ('h1', 'h2', 'h3')], [40, 24, 19])
+
+    def test_values_are_clamped_to_what_the_theme_accepts(self):
+        result = match([sample('p', 10, 900, line=10), sample('h1', 120, 10, line=100)])
+        self.assertEqual(result['type']['body'], {'size': 12, 'line': 18})
+        self.assertEqual(result['type']['h1'], {'size': 96, 'line': 96})
+
+    def test_families_of_headings_and_text_are_separate(self):
+        result = match([sample('p', 14, 900, family='"Open Sans", sans-serif'), sample('h1', 40, 20, family="'__Lora_a1b2c3', serif")])
+        self.assertEqual(result['families'], {'heading': 'Lora', 'body': 'Open Sans'})
+
+    def test_every_source_style_names_its_variant_and_what_the_theme_cannot_hold(self):
+        result = match([sample('p', 14, 900), sample('h1', 40, 20, 400, transform='uppercase')])
+        heading = next(s for s in result['styles'] if s['size'] == 40)
+        self.assertEqual(heading['variant'], 'h1')
+        self.assertEqual(heading['customCss'], 'font-weight: 400; text-transform: uppercase;')
+
+    def test_family_name(self):
+        self.assertEqual(family_name('__Montserrat_Fallback_5f, sans-serif'), 'Montserrat')
+
+
+if __name__ == '__main__':
+    unittest.main()

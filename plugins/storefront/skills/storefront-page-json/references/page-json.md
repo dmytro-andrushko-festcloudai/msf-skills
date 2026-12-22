@@ -29,6 +29,8 @@
 
 Fonts are a closed list: `system-ui`, `Inter`, `Georgia`, `Merriweather`, `Roboto`, `Open Sans`.
 
-## Site logo
+## Site logo and favicon
 
 `{ "settings": { "branding": { "logo": { "mediaId": "...", "src": "...", "alt": "..." } } } }` with a picture of kind `logo`. The header and footer show it instead of the logo in their own props.
+
+The browser tab icon sits beside it: `"favicon": { "mediaId": "...", "src": "..." }`, a PNG up to 1 MB uploaded with `--kind favicon`. A key left out stays as it is. Set it whenever you set the logo of a new site.
