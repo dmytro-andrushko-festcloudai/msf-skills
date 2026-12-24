@@ -19,12 +19,46 @@ The ready sections of the editor (`SECTION_PRESETS` in `sections.ts`) are only s
 | `Link` | `text`, `onClick`, `variant` and `weight` as in `Text`. Without a `variant` it is drawn in the browser's serif font |
 | `Image` | `src`, `mediaId`, `alt`, `fit`, `aspectRatio`, `widthMode`, `width`, `heightMode`, `height` |
 | `Accordion` | `items: [{ question, answer }]`, `allowMultiple` |
-| `ProductList` | `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
+| `ProductList` | `children` (its card, below), `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
 | `Modal` | `label`, `widthMode: "fixed"` with `width`, `padding`, `bgColor`, `borderRadius`, `backdrop` (colour over the page), `blur`, `closeButton`, `closeOnBackdrop`, `openAtStart` (one per page). Without `closeButton` and `closeOnBackdrop` a button inside must close it: `onClick: { kind: "invoke", target: "<modal id>", method: "close" }` |
 | `SiteLogo` | `logoHeight` (16 to 96); the picture comes from Branding |
 | `NavMenu` | `menu` (`main`, `footer`, `legal`), `part` (`all`, `first`, `second`), `display` (`row`, `columns`), `collapse` (`tablet`, `laptop`), `align` (`start`, `center`) |
 | `CartLink` | `icon` (`cart`, `bag`, `basket`, `tote`); header only |
 | `SocialLinks` | none; the links are in `root.props.siteNav.social` |
+
+## Product card
+
+A `ProductList` draws every product with one card: the only block in its `children`, a `ProductCard`. A list without it keeps an older card that only the theme styles. A shop made by the dev server starts with the `classic` card.
+
+Start from a ready layout, then change its blocks:
+
+```bash
+$STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/cards.mjs page.json cards.json
+```
+
+`cards.json` names lists by their id, or `*` for every list of the page: `{ "home-new-products": { "template": "compact" }, "*": { "template": "classic", "addToCart": "Додати в кошик" } }`. It replaces the card a list had and says so.
+
+| Layout | What it is |
+| --- | --- |
+| `classic` | frame, photo with a heart, name, price, a wide button (its words are `addToCart`) |
+| `compact` | photo, then a band of the primary colour with name, price and a round cart icon |
+| `minimal` | no frame and no button: photo, name, price |
+
+A card holds up to 20 of `Stack`, `Image`, `Text`, `Badge`, `Icon`, `Button` and `Divider`, moved, removed and added freely:
+
+| Element | Block |
+| --- | --- |
+| photo | `Image` with `source: "product.image"`, `aspectRatio`, `widthMode: "fill"` |
+| name, price, old price, description, article, stock | `Text` with `source`: `product.name` (links to the product), `product.price`, `product.compareAtPrice`, `product.description`, `product.sku`, `product.stockStatus` |
+| sale or sold-out mark, discount | `Badge` with `source`: `product.sale`, `product.soldOut`, `product.discount` |
+| cart, heart | `Button` or `Icon` with `onClick: { "kind": "addToCart" }` or `{ "kind": "toggleWishlist" }`; the icon is `cart`, `bag`, `basket`, `tote` or `heart` |
+| over a corner of the photo | `corner` on a `Badge` or `Icon`: `topLeft`, `topRight`, `bottomLeft`, `bottomRight` |
+
+- A visible `product.name`, or `openProduct` on an `Image`, `Button` or `Icon`, is required.
+- Never type a price, a name or a discount by hand. An old price, a sale mark, "choose an option" and "out of stock" appear by themselves for the products they fit, so keep them even when the reference shows none.
+- A button for `addToCart` needs no special text for a product with options or without stock.
+- The colours, sizes and spacing of the reference go into the fields, the rest into `customCss` of the card and its blocks. A long name is shown in full: it cannot be cut to two lines.
+- Block ids must stay unique on the page: begin a new one with the id of its list.
 
 ## Header and footer
 

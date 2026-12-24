@@ -8,7 +8,8 @@
 | header: links missing at 768 | Below 1024px our menu is a menu button: a known limit |
 | header: `when scrolling`, `over the first section` | `headerScroll`, `headerOverlay` in `settings` |
 | `content from the left`, `width of the content` | `maxWidth` with `margin: "0 auto"` on the content column, `padding` of the section |
-| `height` of a section | Its `padding` and `gap` first, then `minHeight`. A list of products differs by its card: a known limit |
+| `height` of a section | Its `padding` and `gap` first, then `minHeight`. A list of products differs mostly by its card: see the next row |
+| a product card looks different: order of its parts, a band, a frame, the button | The blocks of its `ProductCard` (`blocks.md`, "Product card"), on every list at once |
 | `columns`, `gap between columns` | `columns` and `gap` of the `Grid` or `ProductList`, in `adaptive` for 768 and 390 |
 | `lines of` a text | The width of its column (`maxWidth`), then its size at that width. With another font the same width can break differently |
 | `size of`, `line height of`, `weight of`, `letters of` | At every width: the theme. At one width: `customCss` with `@tablet` or `@mobile` |

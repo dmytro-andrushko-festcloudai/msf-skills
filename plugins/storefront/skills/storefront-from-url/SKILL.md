@@ -60,6 +60,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    3. Which looks have no field: put the ready `css` of the section, card, picture or button in `customCss`, and write more by `references/custom-css.md` of `storefront-page-json` (overlap, uneven columns, a hover, a badge). Do not give up a distinctive detail before looking there.
    4. What is in `missing` or still impossible: take the closest look, and list it in the report.
 
+   **Product cards:** `views[<width>].grids[].card` and the screenshots show the card of the reference. Choose the layout of `cards.mjs` closest to it, then move, remove or add its blocks and set colours, corners, frame, padding and the shape of the photo (`references/blocks.md` of `storefront-page-json`, "Product card"). The same card goes on every list of the site, the ones on the products, product and category pages too: pull those pages, run `cards.mjs` with `*`, push. A list with other products by nature (a small row in a side column) may have its own.
+
    **Sections:** take each number from `layout` and `views[1440]`, not from a guess. `maxWidth` goes on the content column with `margin: "0 auto"`; a section with `anchor: "stretch"` gets none. `fullScreen` is `minHeight: "100svh"`, any other height comes from its padding and content. Columns, sizes and text of a tablet and a phone come from `views[768]` and `views[390]` and go in `adaptive`.
 
    **Popups:** a window with `kind: "site"` becomes a `Modal` with `openAtStart`, its width, corners, background, `backdrop`, `blur` and `closeButton` as measured, and its picture. See the popup pattern in `references/blocks.md`. Say in the report that it opens on every visit and that it does not check anyone's age.
@@ -79,7 +81,7 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 | Reference has | We have |
 | --- | --- |
 | Its own categories | No API creates categories or puts own products in them. Tiles are a `Grid` of linked `Stack`s that open `/products` |
-| Its own product card | One card look, set by the theme only |
+| A card with something we have no block for (rating, colour dots, amount stepper, second photo on hover) | A card is made of the product's name, photo, prices, description, article, stock, marks, cart and heart. Leave the rest out |
 | Search in the header | No such block |
 | Its own gap between the links of a menu | One gap, 32px |
 | Dots over a slider | Dots stand under it |
