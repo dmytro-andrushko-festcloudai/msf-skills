@@ -163,12 +163,14 @@ function snapshot() {
   const isSection = (e) => e.matches('section, footer, article');
   // Real sections stay sections however far one climbs over the other.
   const sectionsInTurn = (elements) => elements.length > 1 && elements.every((e, i) => e.matches('section') && (i === 0 || e.getBoundingClientRect().top >= elements[i - 1].getBoundingClientRect().top + 40));
+  // Cards of one kind under each other, as a row of them stands on a phone, are one section.
+  const sameCards = (elements) => elements.length >= 3 && elements.every((e) => !isSection(e) && e.tagName === elements[0].tagName && e.className === elements[0].className && Math.abs(e.getBoundingClientRect().height - elements[0].getBoundingClientRect().height) <= 4);
   function bandsOf(e) {
     const bands = kids(e).filter(isBand);
     if (bands.length === 0) return [];
     return bands.flatMap((band) => {
       const tall = kids(band).filter((c) => !outside(c) && c.getBoundingClientRect().height >= 40);
-      const inner = oneUnderAnother(tall, 0.25) || sectionsInTurn(tall) ? tall.filter(isBand) : [];
+      const inner = !sameCards(tall) && (oneUnderAnother(tall, 0.25) || sectionsInTurn(tall)) ? tall.filter(isBand) : [];
       const long = band.getBoundingClientRect().height > innerHeight * 1.8;
       if (isSection(band)) return long && inner.length > 1 ? bandsOf(band) : [band];
       const holdsSections = band.matches('main') || band.querySelector('section, footer') || long;
@@ -177,6 +179,13 @@ function snapshot() {
   }
   const sectionElements = bandsOf(document.body);
   const sectionOf = (e) => sectionElements.findIndex((s) => s.contains(e));
+
+  /** The room a cell without a look of its own leaves around its content. */
+  function roomOf(e) {
+    const s = getComputedStyle(e);
+    const bare = clear(s.backgroundColor) && !pictureOf(e) && s.boxShadow === 'none' && parseFloat(s.borderTopWidth) === 0;
+    return bare ? [parseFloat(s.paddingLeft), parseFloat(s.paddingRight)] : [0, 0];
+  }
 
   // Where the content of a section stands: through wrappers and stacked blocks down to the rows and texts.
   function contentOf(e) {
@@ -188,7 +197,10 @@ function snapshot() {
     if (ownText(e) || limited) return whole;
     const parts = kids(e).filter((c) => !(getComputedStyle(c).position === 'absolute' && !clean(c.textContent)));
     if (parts.length === 0) return whole;
-    if (!oneUnderAnother(parts)) return whole;
+    if (!oneUnderAnother(parts)) {
+      const rooms = parts.map(roomOf);
+      return [whole[0] + Math.min(...rooms.map((room) => room[0])), whole[1] - Math.min(...rooms.map((room) => room[1]))];
+    }
     const inner = parts.map(contentOf);
     return [Math.min(...inner.map((i) => i[0])), Math.max(...inner.map((i) => i[1]))];
   }
@@ -317,7 +329,11 @@ function snapshot() {
     if (e.matches('button, [role=button], a') && (!clear(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0) && rect.height >= 24 && clean(e.textContent)) {
       buttons.push({ text: clean(e.textContent).slice(0, 80), ...rect, section, radius: s.borderTopLeftRadius, border: parseFloat(s.borderTopWidth) > 0 ? `${s.borderTopWidth} ${rgb(s.borderTopColor)}` : null, background: clear(s.backgroundColor) ? null : rgb(s.backgroundColor), color: rgb(s.color), size: parseFloat(s.fontSize), weight: Number(s.fontWeight), css: cssOf(e) });
     }
-    const cells = section >= 0 ? kids(e).map((c) => c.getBoundingClientRect()) : [];
+    const cells = section >= 0 ? kids(e).map((c) => {
+      const r = c.getBoundingClientRect();
+      const [before, after] = roomOf(c);
+      return { left: r.left + before, right: r.right - after, width: r.width - before - after, top: r.top, bottom: r.bottom, height: r.height };
+    }) : [];
     if (cells.length >= 2 && cells.every((c) => c.width >= 80 && c.height >= 60 && Math.abs(c.width - cells[0].width) <= 4) && (cells.length > 2 || cells[1].top < cells[0].bottom)) {
       const row = cells.filter((c) => Math.abs(c.top - cells[0].top) <= 4);
       const shown = row.filter((c) => c.left >= -4 && c.right <= view + 4);
@@ -329,6 +345,7 @@ function snapshot() {
     width: view,
     height: innerHeight,
     pageHeight: document.documentElement.scrollHeight,
+    background: backgroundOf(document.body).background,
     overflow: document.documentElement.scrollWidth > view + 1,
     header: headerElement ? { ...box(headerElement.getBoundingClientRect()), row: rowOf(headerElement), items: headerItems(headerElement) } : null,
     sections: sectionElements.map((e, index) => {

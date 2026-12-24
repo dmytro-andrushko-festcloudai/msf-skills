@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from '../../storefront-page-json/scripts/playwright.mjs';
+import { measure } from '../scripts/measure.mjs';
 import { visit } from '../scripts/visit.mjs';
 
 let browser;
@@ -22,6 +23,14 @@ test('counts slides that are hidden until their turn, and gives their pictures',
 
 test('reads a price written in several pieces', () => {
   assert.equal(seen.layout.sections[1].kind, 'products');
+});
+
+test('cards under each other on a phone stay one section', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  const tiles = '<div class="tile" style="height:220px"><a href="/x">Tile</a></div>'.repeat(9);
+  await page.setContent(`<style>*{margin:0}</style><header style="height:80px"><a href="/">Shop</a><a href="/a">About</a></header><main><div><div class="tiles">${tiles}</div></div></main>`);
+  assert.equal((await measure(page)).sections.length, 1);
+  await page.close();
 });
 
 test('does not take the panels of tabs for slides', () => {
