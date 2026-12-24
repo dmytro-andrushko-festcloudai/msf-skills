@@ -28,7 +28,9 @@ async function open(browser, url, viewport, { publicOnly, onResponse } = {}) {
 }
 
 async function scrollThrough(page) {
-  for (let y = 0; y < (await page.evaluate(() => document.documentElement.scrollHeight)); y += 600) {
+  // Some pages load more for as long as someone scrolls.
+  const LONGEST = 20000;
+  for (let y = 0; y < Math.min(LONGEST, await page.evaluate(() => document.documentElement.scrollHeight)); y += 600) {
     await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
     await page.waitForTimeout(120);
   }

@@ -25,7 +25,7 @@ function facts() {
     (colors[group] ??= {})[value] = (colors[group][value] ?? 0) + Math.round(weight);
   };
   for (const e of document.querySelectorAll('body *')) {
-    if (!visible(e)) continue;
+    if (!visible(e) || e.closest('.gm-style, .leaflet-container, .mapboxgl-map')) continue;
     const s = getComputedStyle(e);
     const r = e.getBoundingClientRect();
     count('background', s.backgroundColor, r.width * r.height);
@@ -91,7 +91,7 @@ async function keepFont(response) {
   else fonts.delete(response.url());
 }
 
-const shortly = (section) => `${section.title || '(no title)'}: ${section.fullScreen ? 'as tall as the screen' : `${section.height}px`}, ${section.anchor === 'center' ? `content up to ${section.maxWidth}px` : section.anchor ?? 'not matched'}`;
+const shortly = (section) => `${section.title.slice(0, 40) || '(no title)'} [${section.kind} -> ${section.use}${section.missing.length ? `; not possible: ${section.missing.join(', ')}` : ''}]: ${section.fullScreen ? 'as tall as the screen' : `${section.height}px`}, ${section.anchor === 'center' ? `content up to ${section.maxWidth}px` : section.anchor ?? 'not matched'}`;
 
 for (const [index, url] of urls.entries()) {
   const path = new URL(url).pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home';
@@ -107,6 +107,14 @@ for (const [index, url] of urls.entries()) {
   mkdirSync(dir, { recursive: true });
   for (const [name, png] of Object.entries(seen.shots)) writeFileSync(join(dir, `${name}.png`), png);
   const { extra: data, views, layout, popups, headerStates } = seen;
+  // The same text on the smaller screens tells its sizes there.
+  for (const text of data.text) {
+    text.sizes = {};
+    for (const width of [768, 390]) {
+      const same = views[width].texts.find((t) => t.text === text.value.replace(/\s+/g, ' ') && t.family === text.family);
+      if (same) text.sizes[width] = [same.size, same.line];
+    }
+  }
   for (const face of data.faces) faces.set(JSON.stringify(face), face);
   writeFileSync(join(dir, 'page.json'), JSON.stringify({ ...data, layout, popups, headerStates, views }, null, 2));
 

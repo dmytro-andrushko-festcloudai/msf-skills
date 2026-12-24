@@ -9,7 +9,7 @@ spec.loader.exec_module(script)
 
 STORED = {
     'colors': {}, 'neutrals': {'bg': '#fff', 'surface': '#fff', 'text': '#000'},
-    'fonts': {'heading': 'own:brand', 'body': 'Montserrat'}, 'ownFonts': [{'id': 'brand', 'name': 'Vesnina'}, {'id': 'hand', 'name': 'Hand'}],
+    'fonts': {'heading': 'own:brand', 'body': 'Montserrat'}, 'ownFonts': [{'id': 'brand', 'name': 'Vesnina'}, {'id': 'hand', 'name': 'Hand'}, {'id': 'script', 'name': 'Hand Script'}],
 }
 
 
@@ -27,6 +27,7 @@ class FontOfAStyle(unittest.TestCase):
 
     def test_takes_a_shared_or_an_uploaded_font_by_its_name(self):
         self.assertEqual(self.theme(h3='Lora')['type']['h3']['font'], 'Lora')
+        self.assertEqual(self.theme(h3='HandScript')['type']['h3']['font'], 'own:script')
         self.assertEqual(self.theme(h3='hand')['type']['h3']['font'], 'own:hand')
 
     def test_leaves_out_a_font_the_site_does_not_have(self):

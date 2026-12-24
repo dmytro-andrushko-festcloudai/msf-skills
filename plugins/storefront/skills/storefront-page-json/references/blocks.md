@@ -4,9 +4,9 @@ The schema is the authority: `poc/packages/block-schema/src/` (`primitives.ts`, 
 
 ## Sections
 
-`HeroSection`, `FeaturesSection`, `SplitSection`, `StepsSection`, `StatsSection`, `BentoSection`, `GallerySection`, `LogosSection`, `TestimonialsSection`, `PricingSection`, `FaqSection`, `NewsletterSection`, `CategoriesSection`, `BlogSection`, `CtaSection`, `TextSection`, `ContactSection`.
+Every band of a page is a `Section`: a `Stack` with `as: "section"` and a `displayName` (`Hero`, `Features`, `Questions`) by which the owner finds it among the layers. What it is depends on the blocks inside.
 
-A section is a `Stack` with `as: "section"` under another name. The name tells the editor what it is.
+The ready sections of the editor (`SECTION_PRESETS` in `sections.ts`) are only starting layouts. Their names are never written in a page.
 
 ## Common
 
@@ -84,4 +84,5 @@ An address is a page of the site or `https://`. Start from the blocks `pull` ret
 - **Centred content column:** `widthMode: "fill"`, `maxWidth: "1200px"`, `margin: "0 auto"`. `maxWidth` alone leaves it on the left. Inside a centring section use `widthMode: "fixed"`, `width: "100%"` with the same two props.
 - **Banner:** a section with `backgroundImage`, `minHeight`, `verticalAlign: "center"`, and a `bgColor` close to the picture for the moment before it loads.
 - **Popup with a picture from edge to edge:** a `Modal` with `padding: "0"`, an `Image` first, then a `Stack` with the padding, the texts and the buttons. For buttons under each other on a phone give their row `adaptive: { "mobile": { "direction": "column" } }`.
+- **Look with no field for it** (shadow, gradient, hover, own sizes on a phone, uneven columns, overlap): `customCss`, with recipes in `custom-css.md`.
 - **Clickable card:** a `Stack` with `href`, `backgroundImage` and `customCss: "text-decoration: none;"`.

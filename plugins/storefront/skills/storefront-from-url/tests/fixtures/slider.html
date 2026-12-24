@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Small shop</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { font: 16px/24px Verdana }
+  nav { display: flex; gap: 40px; height: 72px; padding: 24px 40px }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; font-size: 60px }
+  .view { overflow: hidden }
+  .slides { display: flex; transform: translateX(-100%) }
+  .slide { flex: 0 0 100%; height: 560px; padding: 200px 40px; background: #ddd }
+  .slide b { font-size: 48px; line-height: 56px }
+  .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 40px }
+  .places div { height: 160px }
+</style>
+<body>
+<div style="height: 44px; background: #222; color: #fff; text-align: center; padding: 10px">Free delivery from 1000</div>
+<nav><a href="/">Shop</a><a href="/a">About</a><a href="/c">Contacts</a></nav>
+<div class="view"><div class="slides">
+  <div class="slide"><b style="font-size: 80px">Third one</b></div>
+  <div class="slide"><b>New harvest</b></div>
+  <div class="slide"><b style="font-size: 80px">Second one</b></div>
+</div></div>
+<div style="padding: 60px 40px"><span class="hidden">Regular note</span><h2>Our roastery</h2><p>We roast on Mondays and send the parcels on Tuesdays, so that the beans reach you fresh.</p></div>
+<div class="places"><div><b>Lviv</b> Street 1</div><div><b>Kyiv</b> Street 2</div><div><b>Odesa</b> Street 3</div><div>© Small shop 2026 <a href="/t">Terms</a></div></div>
+</body>
+</html>

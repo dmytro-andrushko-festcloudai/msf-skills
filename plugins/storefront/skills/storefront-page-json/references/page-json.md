@@ -6,7 +6,7 @@
     "root": { "props": { "title": "Home" } },
     "content": [
       { "type": "Stack", "props": { "id": "site-header", "as": "header", "children": [] } },
-      { "type": "HeroSection", "props": { "id": "hero", "as": "section", "children": [] } },
+      { "type": "Section", "props": { "id": "hero", "displayName": "Hero", "as": "section", "children": [] } },
       { "type": "Stack", "props": { "id": "site-footer", "as": "footer", "children": [] } }
     ]
   }

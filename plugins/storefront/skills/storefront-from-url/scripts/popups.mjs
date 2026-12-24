@@ -18,7 +18,9 @@ function topWindow() {
   const isLayer = (e) => styleOf(e).position === 'fixed' || e.matches('dialog[open]');
   const layers = [...document.querySelectorAll('body *')].filter((e) => isLayer(e) && visible(e) && !e.parentElement.closest('[data-window]') && !e.matches('header, nav') && !e.querySelector('header, main'));
 
-  const cookies = layers.find((e) => /cookie|кукі|куки|файли cookie|gdpr/i.test(e.textContent) && clean(e.textContent).length < 3000);
+  // A notice lies over the page or stands in it, above everything else.
+  const named = [...document.querySelectorAll('[id*=cookie i], [class*=cookie i], [id*=consent i], [class*=consent i], [aria-label*=cookie i]')].filter((e) => visible(e) && e.querySelector('button, a') && !e.closest('footer') && !e.querySelector('header, main, footer'));
+  const cookies = [...layers, ...named].find((e) => /cookie|кукі|куки|gdpr/i.test(e.textContent) && clean(e.textContent).length < 3000);
   if (cookies) {
     cookies.dataset.window = 'cookies';
     return { kind: 'cookies' };

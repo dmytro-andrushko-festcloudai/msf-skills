@@ -1,4 +1,5 @@
 // Measures a page in numbers, the same way on the reference and on our preview.
+import { kindOf } from './kinds.mjs';
 
 /** Runs inside the page, so it can use nothing from this file. */
 function snapshot() {
@@ -9,26 +10,116 @@ function snapshot() {
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   };
+  // Words for a screen reader only stand in a box of one pixel.
+  const unseen = (e) => {
+    for (let c = e; c && c !== document.body; c = c.parentElement) {
+      const r = c.getBoundingClientRect();
+      const s = getComputedStyle(c);
+      if ((r.width <= 1 && r.height <= 1 && s.overflow !== 'visible') || /^rect\((0px|1px),? /.test(s.clip)) return true;
+    }
+    return false;
+  };
   const box = (r) => ({ x: round(r.left), y: round(r.top + scrollY), width: round(r.width), height: round(r.height) });
   const kids = (e) => [...e.children].filter((c) => !c.matches('script, style, noscript, template') && visible(c));
   const ownText = (e) => clean([...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '));
   const clear = (color) => /^(transparent|rgba\(.*, 0\))$/.test(color);
+  // Newer colour notations are not accepted by the fields of a block, so they are drawn and read back.
+  const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgb = (color) => {
+    if (/^(rgba?\(|transparent)/.test(color)) return color;
+    pixel.clearRect(0, 0, 1, 1);
+    pixel.fillStyle = color;
+    pixel.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
+    return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 100) / 100})`;
+  };
+  // The longest value and the functions customCss accepts.
+  const usable = (value) => value.length <= 200 && /^[#a-z0-9.%,()\-\s/]*$/i.test(value) && [...value.matchAll(/([a-z-]+)\(/gi)].every((m) => /^(rgba?|hsla?|calc|min|max|clamp|(linear|radial)-gradient|translate[xyz]?|scale[xy]?|rotate[xyz]?|skew[xy]?)$/i.test(m[1]));
+
+  const hoverRules = [];
+  for (const sheet of document.styleSheets) {
+    const collect = (rules) => {
+      for (const rule of rules) {
+        if (rule.selectorText?.includes(':hover')) hoverRules.push(rule);
+        else if (rule instanceof CSSMediaRule ? matchMedia(rule.conditionText).matches : rule.cssRules && !rule.selectorText) collect(rule.cssRules);
+      }
+    };
+    try {
+      collect(sheet.cssRules);
+    } catch {
+      // The rules of a sheet from another site cannot be read.
+    }
+  }
+  const HOVER = ['background-color', 'color', 'border-color', 'box-shadow', 'transform', 'opacity', 'text-decoration'];
+  function hoverOf(e) {
+    const found = {};
+    for (const rule of hoverRules) {
+      const own = rule.selectorText.split(',').map((one) => one.trim()).filter((one) => /:hover$/.test(one) && one.indexOf(':hover') === one.length - 6);
+      if (!own.some((one) => { try { return e.matches(one.slice(0, -6) || '*'); } catch { return false; } })) continue;
+      for (const name of HOVER) {
+        let value = rule.style.getPropertyValue(name).replace(/var\((--[\w-]+)[^()]*\)/g, (whole, variable) => getComputedStyle(e).getPropertyValue(variable).trim() || whole);
+        if (/color$/.test(name) && value && CSS.supports('color', value) && !/^(inherit|initial|unset|currentcolor|var)/i.test(value)) value = rgb(probe(value));
+        if (value && usable(value) && !/^(inherit|initial|unset|none 0)/.test(value)) found[name] = value;
+      }
+    }
+    const lines = Object.entries(found).map(([name, value]) => `${name}: ${value};`);
+    return lines.length ? `&:hover { ${lines.join(' ')} }` : '';
+  }
+  function probe(color) {
+    const e = document.createElement('i');
+    e.style.color = color;
+    document.body.append(e);
+    const value = getComputedStyle(e).color;
+    e.remove();
+    return value;
+  }
+
+  /** The looks a block has no field for, as custom CSS. */
+  function cssOf(e) {
+    const s = getComputedStyle(e);
+    const css = [];
+    const add = (name, value) => usable(value) && css.push(`${name}: ${value};`);
+    if (s.boxShadow !== 'none') add('box-shadow', s.boxShadow);
+    if (/^(linear|radial)-gradient/.test(s.backgroundImage)) add('background-image', s.backgroundImage);
+    if (Number(s.opacity) < 1) add('opacity', String(Math.round(s.opacity * 1000) / 1000));
+    const turn = s.transform.match(/^matrix\(([^,]+), ([^,]+),/);
+    if (turn) {
+      const degrees = Math.round((Math.atan2(Number(turn[2]), Number(turn[1])) * 1800) / Math.PI) / 10;
+      if (degrees) add('transform', `rotate(${degrees}deg)`);
+    }
+    const sides = ['Top', 'Right', 'Bottom', 'Left'].map((side) => ({ side: side.toLowerCase(), width: parseFloat(s[`border${side}Width`]), style: s[`border${side}Style`], color: rgb(s[`border${side}Color`]) }));
+    if (new Set(sides.map((b) => b.width > 0)).size === 2) for (const b of sides) if (b.width > 0) add(`border-${b.side}`, `${b.width}px ${b.style} ${b.color}`);
+    const hover = hoverOf(e);
+    if (hover) css.push(hover);
+    return css.join(' ');
+  }
+  /** Looks that neither a field nor custom CSS can give. */
+  const lackOf = (e) => {
+    const s = getComputedStyle(e);
+    return [['filter', s.filter !== 'none'], ['clip-path', s.clipPath !== 'none'], ['mask', s.maskImage !== 'none'], ['blend', s.mixBlendMode !== 'normal']].filter(([, has]) => has).map(([name]) => name);
+  };
+
   const floats = (e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position);
   const pictureOf = (e) => getComputedStyle(e).backgroundImage.includes('url(');
 
   const bars = [...document.querySelectorAll('header, [role=banner], nav, [class*=header i], [class*=navbar i], [class*=app-bar i], [class*=appbar i]')]
     .filter((e) => {
       const r = e.getBoundingClientRect();
-      return visible(e) && r.top < 200 && r.height >= 30 && r.height < 320 && r.width >= view * 0.6;
+      return visible(e) && r.top < 200 && r.height >= 30 && r.height < 320 && r.width >= Math.min(view * 0.6, 800);
     })
     .map((e) => ({ e, parts: e.querySelectorAll('a, button, img, svg').length }))
     .sort((a, b) => b.parts - a.parts || a.e.getBoundingClientRect().height - b.e.getBoundingClientRect().height);
-  const headerElement = bars[0]?.e;
+  // A site may have no tag or name for it: then it is the first bar with links or a logo and nothing much taller.
+  const unnamed = () => [...document.querySelectorAll('body div, body table')].find((e) => {
+    const r = e.getBoundingClientRect();
+    return visible(e) && r.top < 60 && r.height >= 30 && r.height < 200 && r.width >= Math.min(view * 0.6, 800) && e.querySelectorAll('a').length + e.querySelectorAll('img, svg').length >= 2;
+  });
+  const headerElement = bars[0]?.e ?? unnamed();
 
   function headerItems(root) {
     const items = [];
     const walk = (e) => {
-      if (!visible(e)) return;
+      if (!visible(e) || unseen(e)) return;
       const text = ownText(e);
       const picture = e.matches('img, svg, picture');
       const label = e.getAttribute('aria-label') ?? '';
@@ -40,24 +131,37 @@ function snapshot() {
     return items.sort((a, b) => a.x - b.x);
   }
 
-  const outside = (e) => e === headerElement || (headerElement && headerElement.contains(e)) || floats(e);
+  const bar = headerElement?.getBoundingClientRect();
+  const isSkipLink = (e) => {
+    const links = e.querySelectorAll('a');
+    return links.length > 0 && [...links].every((a) => a.getAttribute('href')?.startsWith('#')) && clean([...links].map((a) => a.textContent).join('')) === clean(e.textContent) && e.getBoundingClientRect().height < 80;
+  };
+  // A wrapper of the header is the header; a layer with nothing written on it is decoration.
+  const outside = (e) => {
+    if (e === headerElement || headerElement?.contains(e) || floats(e) || isSkipLink(e)) return true;
+    const r = e.getBoundingClientRect();
+    if (bar && e.contains(headerElement) && r.height < bar.height * 1.6) return true;
+    return getComputedStyle(e).position === 'absolute' && !clean(e.textContent);
+  };
   const isBand = (e) => {
     const r = e.getBoundingClientRect();
     return !outside(e) && r.height >= 40 && r.width >= Math.min(view * 0.6, 800);
   };
-  const oneUnderAnother = (elements) => {
-    const rects = elements.map((e) => e.getBoundingClientRect());
-    return rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 2);
+  // Neighbours may overlap a little: a negative margin, a slanted edge.
+  const oneUnderAnother = (elements, share = 0) => {
+    const rects = elements.map((e) => e.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 2 - share * Math.min(r.height, rects[i - 1].height));
   };
   const isSection = (e) => e.matches('section, footer, article');
   function bandsOf(e) {
     const bands = kids(e).filter(isBand);
     if (bands.length === 0) return [];
     return bands.flatMap((band) => {
-      if (isSection(band)) return [band];
       const tall = kids(band).filter((c) => !outside(c) && c.getBoundingClientRect().height >= 40);
-      const inner = oneUnderAnother(tall) ? tall.filter(isBand) : [];
-      const holdsSections = band.matches('main') || band.querySelector('section, footer') || band.getBoundingClientRect().height > innerHeight * 1.8;
+      const inner = oneUnderAnother(tall, 0.25) ? tall.filter(isBand) : [];
+      const long = band.getBoundingClientRect().height > innerHeight * 1.8;
+      if (isSection(band)) return long && inner.length > 1 ? bandsOf(band) : [band];
+      const holdsSections = band.matches('main') || band.querySelector('section, footer') || long;
       return holdsSections && inner.length > 0 ? bandsOf(band) : [band];
     });
   }
@@ -87,7 +191,68 @@ function snapshot() {
     });
     const picture = covering.some((c) => c.matches('img, video, picture') || pictureOf(c));
     const colored = covering.find((c) => !clear(getComputedStyle(c).backgroundColor));
-    return { background: colored ? getComputedStyle(colored).backgroundColor : null, picture };
+    return { background: colored ? rgb(getComputedStyle(colored).backgroundColor) : null, picture };
+  }
+
+  function cardOf(e) {
+    // The look of a card is often on a wrapper inside the cell.
+    const full = [e, ...e.querySelectorAll('*')].filter((c) => c.getBoundingClientRect().width >= e.getBoundingClientRect().width * 0.95);
+    const styled = full.find((c) => !clear(getComputedStyle(c).backgroundColor) || getComputedStyle(c).boxShadow !== 'none' || parseFloat(getComputedStyle(c).borderTopWidth) > 0) ?? e;
+    const s = getComputedStyle(styled);
+    return { background: clear(s.backgroundColor) ? null : rgb(s.backgroundColor), radius: parseFloat(s.borderTopLeftRadius) || 0, border: parseFloat(s.borderTopWidth) > 0 ? `${s.borderTopWidth} ${rgb(s.borderTopColor)}` : null, padding: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat), css: cssOf(styled) };
+  }
+
+  /** Slides stand in one row or on one place, each about as large as the section; the hidden ones count too. */
+  function slidesOf(e) {
+    const r = e.getBoundingClientRect();
+    let most = 0;
+    for (const holder of [e, ...e.querySelectorAll('*')]) {
+      if (holder.children.length < 2) continue;
+      const large = [...holder.children].filter((c) => {
+        const b = c.getBoundingClientRect();
+        return b.width >= r.width * 0.9 && b.height >= r.height * 0.6;
+      });
+      if (large.length < 2 || large.some((c) => Math.abs(c.getBoundingClientRect().top - large[0].getBoundingClientRect().top) > 4)) continue;
+      const row = new Set(large.map((c) => Math.round(c.getBoundingClientRect().left))).size === large.length;
+      if (!large.every((c) => clean(c.textContent) || (row && (pictureOf(c) || c.querySelector('img, video'))))) continue;
+      // An endless slider repeats its slides at both ends.
+      const different = new Set(large.map((c) => `${clean(c.textContent)} ${c.querySelector('img')?.src ?? ''}`)).size;
+      most = Math.max(most, different);
+    }
+    return most;
+  }
+
+  /** What there is in a section, for telling its kind. */
+  function insideOf(e) {
+    const all = [...e.querySelectorAll('*')].filter(visible);
+    const count = (selector) => all.filter((c) => c.matches(selector)).length;
+    const r = e.getBoundingClientRect();
+    const pictures = all.filter((c) => c.matches('img, picture > img, video') || pictureOf(c)).map((c) => c.getBoundingClientRect());
+    const row = [e, ...all].map((c) => kids(c)).find((cells) => {
+      if (cells.length !== 2) return false;
+      const [a, b] = cells.map((c) => c.getBoundingClientRect());
+      return a.right <= b.left + 4 && Math.min(a.width, b.width) >= r.width * 0.15 && Math.min(a.height, b.height) >= 100 && a.top < b.bottom && b.top < a.bottom;
+    });
+    const showsPicture = (c) => c.matches('img, video') || pictureOf(c) || c.querySelector('img, video');
+    return {
+      expanders: count('details, [aria-expanded][aria-controls], h2 [aria-expanded], h3 [aria-expanded], h4 [aria-expanded]'),
+      fields: count('input:not([type=hidden], [type=search], [type=checkbox], [type=radio], [type=submit]), textarea, select'),
+      emailOnly: count('input[type=email]') === 1 && count('input:not([type=hidden], [type=submit], [type=checkbox]), textarea, select') === 1,
+      prices: all.filter((c) => /(?:[$€£₴¥]\s?\d|\d[\d\s.,]*\s?(?:[$€£₴¥]|грн|uah|usd|eur|zł|pln|kč|руб))/i.test(ownText(c)) && ownText(c).length < 30).length,
+      numbers: all.filter((c) => /^[+~<>]?\d[\d\s.,]*\s?[+%kmкм]?$/i.test(ownText(c)) && parseFloat(getComputedStyle(c).fontSize) >= 32).length,
+      frames: [...e.querySelectorAll('iframe')].filter(visible).map((f) => { try { return new URL(f.src).hostname; } catch { return ''; } }).filter(Boolean),
+      map: count('.gm-style, .leaflet-container, .mapboxgl-map') > 0,
+      video: count('video') > 0,
+      logos: pictures.length >= 4 && pictures.every((p) => p.width <= 260 && p.height <= 140),
+      pictures: pictures.length,
+      split: Boolean(row) && showsPicture(row[0]) !== showsPicture(row[1]),
+      buttons: count('button, [role=button], a[class*=btn i], a[class*=button i]'),
+      copyright: /©|\bcopyright\b/i.test(e.textContent),
+      table: count('table') > 0,
+      tabs: count('[role=tablist]') > 0,
+      canvas: count('canvas') > 0,
+      lacks: [...new Set(all.filter((c) => c.getBoundingClientRect().width * c.getBoundingClientRect().height >= 10000).flatMap(lackOf))],
+    };
   }
 
   const texts = [];
@@ -95,7 +260,7 @@ function snapshot() {
   const buttons = [];
   const grids = [];
   for (const e of document.querySelectorAll('body *')) {
-    if (e.matches('script, style, noscript, template') || !visible(e)) continue;
+    if (e.matches('script, style, noscript, template') || e.closest('.gm-style, .leaflet-container, .mapboxgl-map') || !visible(e) || unseen(e)) continue;
     const s = getComputedStyle(e);
     const rect = box(e.getBoundingClientRect());
     const section = sectionOf(e);
@@ -109,20 +274,20 @@ function snapshot() {
       texts.push({
         text: text.slice(0, 300), ...box(range.getBoundingClientRect()), section,
         lines: lines.sort((a, b) => a - b).filter((y, i) => i === 0 || y - lines[i - 1] > line * 0.5).length,
-        size, line, weight: Number(s.fontWeight), family: s.fontFamily, transform: s.textTransform, spacing: parseFloat(s.letterSpacing) || 0, color: s.color, align: s.textAlign,
+        size, line, weight: Number(s.fontWeight), family: s.fontFamily, transform: s.textTransform, spacing: parseFloat(s.letterSpacing) || 0, color: rgb(s.color), align: s.textAlign, italic: s.fontStyle === 'italic',
       });
     }
     if (e.matches('img') || pictureOf(e)) {
-      images.push({ src: e.currentSrc || e.src || s.backgroundImage.match(/url\("?(.*?)"?\)/)?.[1], alt: e.alt ?? '', ...rect, section, radius: s.borderTopLeftRadius, fit: e.matches('img') ? s.objectFit : s.backgroundSize });
+      images.push({ src: e.currentSrc || e.src || s.backgroundImage.match(/url\("?(.*?)"?\)/)?.[1], alt: e.alt ?? '', ...rect, section, radius: s.borderTopLeftRadius, fit: e.matches('img') ? s.objectFit : s.backgroundSize, css: cssOf(e) });
     }
     if (e.matches('button, [role=button], a') && (!clear(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0) && rect.height >= 24 && clean(e.textContent)) {
-      buttons.push({ text: clean(e.textContent).slice(0, 80), ...rect, section, radius: s.borderTopLeftRadius, border: parseFloat(s.borderTopWidth) > 0 ? `${s.borderTopWidth} ${s.borderTopColor}` : null, background: clear(s.backgroundColor) ? null : s.backgroundColor, color: s.color, size: parseFloat(s.fontSize), weight: Number(s.fontWeight) });
+      buttons.push({ text: clean(e.textContent).slice(0, 80), ...rect, section, radius: s.borderTopLeftRadius, border: parseFloat(s.borderTopWidth) > 0 ? `${s.borderTopWidth} ${rgb(s.borderTopColor)}` : null, background: clear(s.backgroundColor) ? null : rgb(s.backgroundColor), color: rgb(s.color), size: parseFloat(s.fontSize), weight: Number(s.fontWeight), css: cssOf(e) });
     }
     const cells = section >= 0 ? kids(e).map((c) => c.getBoundingClientRect()) : [];
-    if (cells.length >= 3 && cells.every((c) => c.width >= 80 && c.height >= 60 && Math.abs(c.width - cells[0].width) <= 4)) {
+    if (cells.length >= 2 && cells.every((c) => c.width >= 80 && c.height >= 60 && Math.abs(c.width - cells[0].width) <= 4) && (cells.length > 2 || cells[1].top < cells[0].bottom)) {
       const row = cells.filter((c) => Math.abs(c.top - cells[0].top) <= 4);
       const shown = row.filter((c) => c.left >= -4 && c.right <= view + 4);
-      grids.push({ section, columns: Math.max(1, shown.length), items: cells.length, itemWidth: round(cells[0].width), gap: row.length > 1 ? round(row[1].left - row[0].right) : round(cells[1].top - cells[0].bottom), scrolls: shown.length < row.length, ...rect });
+      grids.push({ section, columns: Math.max(1, shown.length), items: cells.length, itemWidth: round(cells[0].width), gap: row.length > 1 ? round(row[1].left - row[0].right) : round(cells[1].top - cells[0].bottom), scrolls: shown.length < row.length, card: cardOf(kids(e)[0]), ...rect });
     }
   }
 
@@ -135,12 +300,12 @@ function snapshot() {
     sections: sectionElements.map((e, index) => {
       const r = e.getBoundingClientRect();
       const [left, right] = contentOf(e);
-      const inside = texts.filter((t) => t.section === index);
+      const inside = texts.filter((t) => t.section === index && t.x < view && t.x + t.width > 0);
       const largest = inside.reduce((best, t) => (!best || t.size > best.size + 1 ? t : best), null);
       const style = getComputedStyle(e);
       return {
         title: (largest?.text ?? '').slice(0, 80), tag: e.tagName.toLowerCase(), y: round(r.top + scrollY), height: round(r.height),
-        ...backgroundOf(e), content: { x: round(left), width: round(right - left) }, padding: [round(parseFloat(style.paddingTop)), round(parseFloat(style.paddingBottom))],
+        ...backgroundOf(e), content: { x: round(left), width: round(right - left) }, css: cssOf(e), slides: slidesOf(e), inside: insideOf(e), padding: [round(parseFloat(style.paddingTop)), round(parseFloat(style.paddingBottom))],
       };
     }),
     texts, images, buttons, grids,
@@ -188,11 +353,12 @@ export function layoutOf(views, tall) {
   const taller = tall ? pairs(tall.sections) : [];
   return {
     header: usual.header && { ...usual.header, items },
-    sections: usual.sections.map((section, index) => {
+    sections: usual.sections.map(({ inside, ...section }, index) => {
       const pair = wider[index];
       const anchor = pair ? anchorOf(viewOf(usual, section.content), viewOf(wide, pair.content)) : null;
       const grown = taller[index] ? taller[index].height - section.height : 0;
-      return { ...section, anchor, ...(anchor === 'center' ? { maxWidth: pair.content.width } : {}), fullScreen: tall ? Math.abs(grown - (tall.height - usual.height)) <= NEAR : null };
+      const facts = { ...section, inside, first: usual.sections.slice(0, index).every((s) => s.height < 100), last: index === usual.sections.length - 1, view: usual, grids: usual.grids.filter((g) => g.section === index), texts: usual.texts.filter((t) => t.section === index && t.x < usual.width && t.x + t.width > 0) };
+      return { ...section, ...kindOf(facts), anchor, ...(anchor === 'center' ? { maxWidth: pair.content.width } : {}), fullScreen: tall ? Math.abs(grown - (tall.height - usual.height)) <= NEAR : null };
     }),
   };
 }

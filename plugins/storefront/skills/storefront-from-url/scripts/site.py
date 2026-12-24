@@ -69,9 +69,12 @@ def font_choice(family, theme, families, shared):
         return theme['fonts']['body']
     if family == families['heading']:
         return theme['fonts']['heading']
-    named = {name.casefold(): name for name in shared}
-    named.update({font['name'].casefold(): 'own:' + font['id'] for font in theme.get('ownFonts', [])})
-    return named.get(family.casefold())
+    def plain(name):
+        return re.sub(r'[\W_]', '', name).casefold()
+
+    named = {plain(name): name for name in shared}
+    named.update({plain(font['name']): 'own:' + font['id'] for font in theme.get('ownFonts', [])})
+    return named.get(plain(family))
 
 
 def merged_theme(current, matched, wanted, shared=()):

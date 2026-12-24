@@ -25,7 +25,7 @@ class Zones(unittest.TestCase):
                 return done, json.load(handle)
 
     def page(self):
-        hero = node('HeroSection', 'hero', **{'as': 'section'}, children=[])
+        hero = node('Section', 'hero', **{'as': 'section'}, children=[])
         old = node('Stack', 'site-header', **{'as': 'header'}, children=[node('Text', 'promo', text='Free delivery')])
         return {'root': {'props': {'title': 'Home'}}, 'content': [old, hero]}
 
