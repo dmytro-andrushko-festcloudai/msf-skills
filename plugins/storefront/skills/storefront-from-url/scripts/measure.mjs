@@ -43,7 +43,11 @@ function snapshot() {
   const outside = (e) => e === headerElement || (headerElement && headerElement.contains(e)) || floats(e);
   const isBand = (e) => {
     const r = e.getBoundingClientRect();
-    return !outside(e) && r.height >= 40 && r.width >= view * 0.6;
+    return !outside(e) && r.height >= 40 && r.width >= Math.min(view * 0.6, 800);
+  };
+  const oneUnderAnother = (elements) => {
+    const rects = elements.map((e) => e.getBoundingClientRect());
+    return rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 2);
   };
   const isSection = (e) => e.matches('section, footer, article');
   function bandsOf(e) {
@@ -51,7 +55,8 @@ function snapshot() {
     if (bands.length === 0) return [];
     return bands.flatMap((band) => {
       if (isSection(band)) return [band];
-      const inner = kids(band).filter(isBand);
+      const tall = kids(band).filter((c) => !outside(c) && c.getBoundingClientRect().height >= 40);
+      const inner = oneUnderAnother(tall) ? tall.filter(isBand) : [];
       const holdsSections = band.matches('main') || band.querySelector('section, footer') || band.getBoundingClientRect().height > innerHeight * 1.8;
       return holdsSections && inner.length > 0 ? bandsOf(band) : [band];
     });
@@ -64,12 +69,12 @@ function snapshot() {
     const r = e.getBoundingClientRect();
     const s = getComputedStyle(e);
     const whole = [Math.max(0, r.left + parseFloat(s.paddingLeft)), Math.min(view, r.right - parseFloat(s.paddingRight))];
-    if (ownText(e)) return whole;
+    // A column with a limit of its own, narrower than the screen and in its middle.
+    const limited = r.width < view - 16 && Math.abs(r.left + r.width / 2 - view / 2) <= 2;
+    if (ownText(e) || limited) return whole;
     const parts = kids(e).filter((c) => !(getComputedStyle(c).position === 'absolute' && !clean(c.textContent)));
     if (parts.length === 0) return whole;
-    const rects = parts.map((c) => c.getBoundingClientRect());
-    const stacked = rects.every((a, i) => i === 0 || a.top >= rects[i - 1].bottom - 2);
-    if (!stacked) return whole;
+    if (!oneUnderAnother(parts)) return whole;
     const inner = parts.map(contentOf);
     return [Math.min(...inner.map((i) => i[0])), Math.max(...inner.map((i) => i[1]))];
   }
@@ -131,10 +136,10 @@ function snapshot() {
       const r = e.getBoundingClientRect();
       const [left, right] = contentOf(e);
       const inside = texts.filter((t) => t.section === index);
-      const title = [...e.querySelectorAll('h1, h2, h3, h4')].find(visible);
+      const largest = inside.reduce((best, t) => (!best || t.size > best.size + 1 ? t : best), null);
       const style = getComputedStyle(e);
       return {
-        title: (title ? clean(title.textContent) : inside[0]?.text ?? '').slice(0, 80), tag: e.tagName.toLowerCase(), y: round(r.top + scrollY), height: round(r.height),
+        title: (largest?.text ?? '').slice(0, 80), tag: e.tagName.toLowerCase(), y: round(r.top + scrollY), height: round(r.height),
         ...backgroundOf(e), content: { x: round(left), width: round(right - left) }, padding: [round(parseFloat(style.paddingTop)), round(parseFloat(style.paddingBottom))],
       };
     }),
@@ -171,12 +176,22 @@ export function layoutOf(views, tall) {
     const pair = at < 0 ? undefined : left.splice(at, 1)[0];
     return { ...item, anchor: pair ? anchorOf(viewOf(usual, item), viewOf(wide, pair)) : null };
   });
+  // A section may be told apart by its title only; one without a pair is reported, not guessed.
+  const pairs = (sections) => {
+    const free = [...sections];
+    return usual.sections.map((section) => {
+      const at = free.findIndex((other) => other.title === section.title);
+      return at < 0 ? undefined : free.splice(at, 1)[0];
+    });
+  };
+  const wider = pairs(wide.sections);
+  const taller = tall ? pairs(tall.sections) : [];
   return {
     header: usual.header && { ...usual.header, items },
     sections: usual.sections.map((section, index) => {
-      const pair = wide.sections[index];
+      const pair = wider[index];
       const anchor = pair ? anchorOf(viewOf(usual, section.content), viewOf(wide, pair.content)) : null;
-      const grown = tall?.sections[index] ? tall.sections[index].height - section.height : 0;
+      const grown = taller[index] ? taller[index].height - section.height : 0;
       return { ...section, anchor, ...(anchor === 'center' ? { maxWidth: pair.content.width } : {}), fullScreen: tall ? Math.abs(grown - (tall.height - usual.height)) <= NEAR : null };
     }),
   };

@@ -40,6 +40,7 @@ test('finds the sections in order, with their title, background and the limit of
   assert.equal(sections[0].background, 'rgb(51, 0, 0)');
   assert.equal(sections[1].anchor, 'center');
   assert.equal(sections[1].maxWidth, 1200);
+  assert.equal(sections[3].maxWidth, 1200, 'the limit of the column, not of the short text in it');
   assert.equal(sections[2].anchor, 'stretch');
   assert.equal(sections[2].maxWidth, undefined);
 });
