@@ -65,8 +65,14 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    **Popups:** a window with `kind: "site"` becomes a `Modal` with `openAtStart`, its width, corners, background, `backdrop`, `blur` and `closeButton` as measured, and its picture. See the popup pattern in `references/blocks.md`. Say in the report that it opens on every visit and that it does not check anyone's age.
 
    **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From `layout.header` and the screenshots choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles), and the header settings: over the first picture with light text, or plain and sticky. Put the menus and social links in `nav`.
-9. **Compare.** `node $PAGE/shot.mjs <site> <slug> out 390,768,1440,2560` for every page, which also shoots an open popup, read every width next to `ref/`, fix. Compare the header on its own, at 1440 and 2560 px: where the logo, each part of the menu and the cart stand. Then the popup at 1440 and 390. Repeat until only the known limits differ.
-10. **Report** in the person's language: address of the site, pages, what matches, whether the logo and the favicon are set, what is approximated and why, where the products come from (which workgroup and collection and how many arrived, or every mocked one), every placeholder, and that nothing is published.
+9. **Compare.** For every page: `node $SF/compare.mjs ref/01-home <site> <slug> cmp/<slug>`. It measures our preview the way the reference was measured, prints what differs at each width, the most visible first, and writes the whole list to `diff.json` and pictures side by side to `side-page-<width>.png`.
+
+   1. Read the list and open the side pictures at all four widths. The list finds what the eye misses; the eye finds what is not measured (a crop, an icon, an order).
+   2. Fix by `references/matching.md`, all widths at once, push, compare again.
+   3. Stop after 5 rounds, or sooner when only known limits are left or a round improved nothing. Never bend a page to raise the percent: products and texts are not changed for it.
+
+   A page made from a window of the reference has no page to compare with: put `popup-1440.png` next to `node $PAGE/shot.mjs <site> <slug> out 390,768,1440,2560` and judge by eye. The popup of our own page is in the comparison.
+10. **Report** in the person's language: address of the site, pages, how much of each page matches in percent and what still differs with the reason in plain words ("no search in the header: we have no such block"), which pages were judged by eye, whether the logo and the favicon are set, what is approximated and why, where the products come from (which workgroup and collection and how many arrived, or every mocked one), every placeholder, and that nothing is published.
 
 ## Known limits (report them, do not work around them)
 
@@ -74,6 +80,9 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 | --- | --- |
 | Its own categories | No API creates categories or puts own products in them. Tiles are a `Grid` of linked `Stack`s that open `/products` |
 | Its own product card | One card look, set by the theme only |
+| Search in the header | No such block |
+| Its own gap between the links of a menu | One gap, 32px |
+| Dots over a slider | Dots stand under it |
 | Its own cart picture | Four icons: `cart`, `bag`, `basket`, `tote`. Take the closest |
 | A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside, not a second menu |
 | Social networks beyond Instagram, TikTok, Facebook, LinkedIn | Not offered |

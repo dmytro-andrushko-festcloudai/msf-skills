@@ -12,10 +12,11 @@ The ready sections of the editor (`SECTION_PRESETS` in `sections.ts`) are only s
 
 | Block | Props you will use |
 | --- | --- |
-| `Stack` | `direction`, `gap`, `wrap`, `padding`, `margin`, `widthMode`, `width`, `maxWidth`, `minHeight`, `horizontalAlign`, `verticalAlign`, `bgColor`, `backgroundImage`, `overlay`, `borderRadius`, `href`, `customCss` |
+| `Stack` | `direction`, `gap`, `wrap`, `padding`, `margin`, `widthMode`, `width`, `maxWidth`, `minHeight`, `horizontalAlign`, `verticalAlign`, `bgColor`, `backgroundImage`, `overlay`, `borderRadius`, `onClick`, `customCss` |
 | `Grid` | `columns` (1 to 12), `gap` |
 | `Text` | `text`, `variant` (`h1`, `h2`, `h3`, `body`, ...), `align` (`start`, `center`, `end`), `customCss` |
-| `Button` | `text`, `variant` (`primary`, `secondary`, `outline`), `size` (`sm`, `md`, `lg`), `href` |
+| `Button` | `text`, `variant` (`primary`, `secondary`, `outline`), `size` (`sm`, `md`, `lg`), `onClick` |
+| `Link` | `text`, `onClick`, `variant` and `weight` as in `Text`. Without a `variant` it is drawn in the browser's serif font |
 | `Image` | `src`, `mediaId`, `alt`, `fit`, `aspectRatio`, `widthMode`, `width`, `heightMode`, `height` |
 | `Accordion` | `items: [{ question, answer }]`, `allowMultiple` |
 | `ProductList` | `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
@@ -85,6 +86,8 @@ An address is a page of the site or `https://`. Start from the blocks `pull` ret
 
 - **Centred content column:** `widthMode: "fill"`, `maxWidth: "1200px"`, `margin: "0 auto"`. `maxWidth` alone leaves it on the left. Inside a centring section use `widthMode: "fixed"`, `width: "100%"` with the same two props.
 - **Banner:** a section with `backgroundImage`, `minHeight`, `verticalAlign: "center"`, and a `bgColor` close to the picture for the moment before it loads.
+- **Slide that is a link:** a `Stack` with the `onClick` and the `Image` inside it. An `Image` with its own `onClick` keeps its natural width in a `Carousel`.
+- **Other pictures on a phone:** two `Carousel`s (or `Image`s), one with `hidden: true` in `adaptive.mobile`, the other `hidden: true` with `hidden: false` there.
 - **Popup with a picture from edge to edge:** a `Modal` with `padding: "0"`, an `Image` first, then a `Stack` with the padding, the texts and the buttons. For buttons under each other on a phone give their row `adaptive: { "mobile": { "direction": "column" } }`.
 - **Look with no field for it** (shadow, gradient, hover, own sizes on a phone, uneven columns, overlap): `customCss`, with recipes in `custom-css.md`.
-- **Clickable card:** a `Stack` with `href`, `backgroundImage` and `customCss: "text-decoration: none;"`.
+- **Clickable card:** a `Stack` with `onClick: { "kind": "link", "href": "/products" }`, `backgroundImage` and `customCss: "text-decoration: none;"`.

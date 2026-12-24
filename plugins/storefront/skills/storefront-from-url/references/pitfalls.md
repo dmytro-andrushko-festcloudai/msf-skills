@@ -12,4 +12,7 @@
 | "This address cannot be used" | `tel:` and `mailto:` are not allowed in links | Link to `/contact` |
 | "Unrecognized key: network" | Footer social items are `{ icon, href }` | Use `icon` |
 | Product fields are not where you sent them | You send `title`, the list returns `name` | Compare by `name` |
+| The font of the reference looks different on its screenshots | It is declared only with `local()`, so visitors without it see the next family of the list | Copy what is on the screenshot, and name it in the report |
+| A link of the menu opens a window over the home page | The site has no page of its own for it | Make it an ordinary page: `popups[0]` holds its texts, `popup-1440.png` its look |
+| The reference scrolls sideways at 2560 px | It is broken there | Do not copy it; a centred limit is right |
 | Add to cart looks faded in the preview | The draft preview does not sell | Not a theme problem |

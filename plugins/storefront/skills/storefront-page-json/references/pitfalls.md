@@ -9,6 +9,7 @@
 | "Unrecognized key" for a field the schema in the repository has | The dev server runs since before that field was added | Ask the person to restart it; do not stop it yourself |
 | The page scrolls sideways on a phone | A long word in a large heading | `font-size: clamp(44px, 10vw, 88px);` |
 | Row of items wraps on desktop | Their widths plus gaps exceed the column | Add the widths up before pushing |
+| "This page was open in an older editor" on push | A `Stack` or `Button` with `href` | `onClick: { "kind": "link", "href": "/products" }` |
 | Links under a card are underlined or recoloured | The card is an `<a>` | `text-decoration: none;` on the linking `Stack`, colour on the `Text` |
 | "Invalid option" or "Unrecognized key" on push | A prop name guessed from another system | Read the schema; `Button` uses `text`, not `label` |
 | Product cards look empty | The site's products have no photos | Say so; do not fake product cards with pictures |

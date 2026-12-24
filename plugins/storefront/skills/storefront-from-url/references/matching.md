@@ -1,0 +1,24 @@
+# From a difference to its fix
+
+`compare.mjs` prints `where | what | reference -> ours`. Tolerances: 8px across, 24px in height, 1px in a font size, the number of lines exactly.
+
+| Difference | Fix |
+| --- | --- |
+| header: a link or the logo `from the left` | `row.maxWidth` and `row.padding` in `zones.json`; a wrong side of the logo means another template. All links off by a growing step is the fixed gap of the menu: a known limit |
+| header: links missing at 768 | Below 1024px our menu is a menu button: a known limit |
+| header: `when scrolling`, `over the first section` | `headerScroll`, `headerOverlay` in `settings` |
+| `content from the left`, `width of the content` | `maxWidth` with `margin: "0 auto"` on the content column, `padding` of the section |
+| `height` of a section | Its `padding` and `gap` first, then `minHeight`. A list of products differs by its card: a known limit |
+| `columns`, `gap between columns` | `columns` and `gap` of the `Grid` or `ProductList`, in `adaptive` for 768 and 390 |
+| `lines of` a text | The width of its column (`maxWidth`), then its size at that width. With another font the same width can break differently |
+| `size of`, `line height of`, `weight of`, `letters of` | At every width: the theme. At one width: `customCss` with `@tablet` or `@mobile` |
+| `colour of`, `background` | The field `color` or `bgColor`, a colour of the theme where there is one |
+| `picture behind` | `backgroundImage` of the section |
+| `width of` or `height of` a picture | Both modes `fixed` with the sizes and `fit: "cover"`, in `adaptive` for other widths |
+| `text ... there -> missing` | Copy it, unless it belongs to a service of the reference (a payment badge, a counter) |
+| `text ... nothing -> there` | Remove it, or say why it stays |
+| `section ... there -> missing` | Build it, or name the block we lack |
+| `window` | The fields of the `Modal` |
+| footer texts and links | `customCss` on the `NavMenu` or `Text` inside `site-footer`; its blocks can be moved and new ones added after `zones.mjs` |
+
+A difference at 768 only usually means `adaptive.tablet` was never set: compare that width before the phone.
