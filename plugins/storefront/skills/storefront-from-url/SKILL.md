@@ -13,7 +13,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 - Copy a site only for its owner or with their permission. Ask once if the request does not say.
 - Always create a new site. Never fill an existing one unless asked.
 - **Fonts:** a commercial font needs the person's confirmation that they may use it, before `--rights-confirmed`.
-- **Mocked data is allowed here, and is always reported.** When the reference has no readable products, create 8 to 12 in the theme of the site, some with `compareAt`. Missing texts (delivery terms, About) stay placeholders in square brackets.
+- **Products: the person chooses, before the site is created.** Either a real product collection of a workgroup, or mock products. If the request names neither, ask and wait for the answer. Never pick a workgroup or collection yourself.
+- **Mock data only when the person chose it, and it is always reported.** Then copy the products of the reference, or, when it has none readable, create 8 to 12 in the theme of the site, some with `compareAt`. Missing texts (delivery terms, About) stay placeholders in square brackets.
 
 ## Workflow
 
@@ -26,17 +27,21 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    - Otherwise take the files from `ref/fonts/` and `ref/fonts.json`, then `python3 $SF/site.py font <site> regular.woff2 bold.woff2 --name "Brand" --use heading|body|both --rights-confirmed`.
    - A file with a `unicode-range` in `fonts.json` is one subset (often Latin only). Get the full file, and check Cyrillic in the preview.
    - No file captured (installed locally, or blocked): choose the closest theme font and say so.
-4. **Create.** `python3 $SF/site.py create "<Name>" <subdomain>` makes a shop site. Cart, checkout, order, products, product, category, terms and privacy pages come with it: do not build them.
+4. **Choose the products, then create.** When the request does not say, ask with one question: a real collection or mock products. For a real one, ask them to type the name of the workgroup (there can be hundreds, so never list them all) and search with `python3 $SF/site.py workgroups "<what they typed>"`. It prints at most 5 similar names. An exact name, in any case, is taken; otherwise offer those and let the person pick or type again. Once the workgroup is settled, ask them to type the name of the collection and search it the same way: `python3 $SF/site.py collections "<workgroup>" "<what they typed>"`. When nothing similar is found, say so and ask for another name. These read the product service (OMS) through the dev server.
+
+   `python3 $SF/site.py create "<Name>" <subdomain> --workgroup "<workgroup>" --collection "<collection>"` for a real collection, without the two options for mock products. It makes a shop site. Cart, checkout, order, products, product, category, terms and privacy pages come with it: do not build them.
+
+   If listing or creating fails with "The product list is unavailable", try once more, then tell the person and ask again: wait, or mock products. Never switch to mock on your own. A failed create may still have made the site: check `storefront.py sites` before repeating it.
 5. **Theme.** Write `theme.json` (`{"colors": {"primary": "#...", "secondary": "#...", "accent": "#..."}, "neutrals": {"bg", "surface", "text"}, "fonts": {"heading", "body"}}`) from the `colors` of `page.json`, then `python3 $SF/site.py theme <site> theme.json --typography typography.json`.
 6. **Pictures.** Download logo, favicon, slides, tiles and product photos into the scratch folder. Ask for the large file (drop `_small`, `_thumb` and size suffixes). Hidden slides are in the DOM but not on the screenshot. Upload with `python3 $PAGE/storefront.py upload <site> <file> [--folder ...]`.
 
    **Logo and favicon** are site settings: `python3 $SF/site.py branding <site> --logo logo.png --favicon favicon.png --alt "Brand"`. Set both. For the favicon take the largest square PNG from `icons` in `page.json`; `/favicon.ico` is the last resort and is converted. With only an SVG, render it to PNG first. If the reference has no icon at all, say so in the report instead of reusing a wide logo.
-7. **Products.** `python3 $SF/site.py products <site> products.json` (`title`, `price` number, `compareAt`, `sku`, `description`, `picture` path).
+7. **Products.** Skip this step for a real collection: its products are already there, and none are added by hand. For mock products: `python3 $SF/site.py products <site> products.json` (`title`, `price` number, `compareAt`, `sku`, `description`, `picture` path).
 8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, replace the content, lay out the header and footer, push.
 
    **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From the screenshots of the reference choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles), and the header settings: over the first picture with light text, or plain and sticky. Put the menus and social links in `nav`.
 9. **Compare.** `node $PAGE/shot.mjs <site> <slug> out` for every page, read both widths next to `ref/`, fix, repeat until only the known limits differ.
-10. **Report** in the person's language: address of the site, pages, what matches, whether the logo and the favicon are set, what is approximated and why, every mocked product and placeholder, and that nothing is published.
+10. **Report** in the person's language: address of the site, pages, what matches, whether the logo and the favicon are set, what is approximated and why, where the products come from (which workgroup and collection and how many arrived, or every mocked one), every placeholder, and that nothing is published.
 
 ## Known limits (report them, do not work around them)
 

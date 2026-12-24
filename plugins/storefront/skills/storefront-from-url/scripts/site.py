@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Creates a site on a local storefront dev server and fills its theme, fonts, products and pages."""
 import argparse
+import difflib
 import json
 import mimetypes
 import os
@@ -64,12 +65,78 @@ def merged_theme(current, matched, wanted):
     return theme
 
 
+SHOWN = 5
+
+
+def similar(found, wanted):
+    """The few names closest to what was typed: a part of a name, a typo or another case."""
+    typed = wanted.strip().casefold()
+
+    def score(item):
+        name = item['name'].casefold()
+        words = max(difflib.SequenceMatcher(None, typed, word).ratio() for word in name.split() or [''])
+        return (typed in name) + max(difflib.SequenceMatcher(None, typed, name).ratio(), words)
+
+    ranked = sorted(((score(item), item) for item in found), key=lambda pair: -pair[0])
+    return [item for points, item in ranked if points >= 0.6][:SHOWN]
+
+
+def chosen(found, wanted, kind):
+    by_id = [item for item in found if item['id'] == wanted]
+    matches = by_id or [item for item in found if item['name'].strip().casefold() == wanted.strip().casefold()]
+    if len(matches) == 1:
+        return matches[0]['id']
+    if matches:
+        sys.exit(f'{len(matches)} of the {kind}s are called "{wanted}". Pass the id of one: {", ".join(item["id"] for item in matches)}')
+    close = ', '.join(item['name'] for item in similar(found, wanted))
+    sys.exit(f'No {kind} "{wanted}". ' + (f'Similar: {close}' if close else 'Nothing similar was found'))
+
+
+def described(item):
+    return f"{item['name']}  ({item['productCount']} items)" if 'productCount' in item else item['name']
+
+
+def show(found, wanted):
+    """Only what is close to the typed name, never the whole list: there can be hundreds."""
+    close = similar(found, wanted) if wanted.strip() else []
+    for item in close:
+        print(described(item))
+    if not close:
+        print('Nothing similar was found', file=sys.stderr)
+
+
+def create(client, name, subdomain, workgroup, collection):
+    if bool(workgroup) != bool(collection):
+        sys.exit('A product collection needs both --workgroup and --collection')
+    body = {'name': name, 'subdomain': subdomain, 'templateId': 'tpl-shop', 'shopEnabled': True}
+    if workgroup:
+        body['workgroupId'] = chosen(client.call('GET', '/api/workgroups')['workgroups'], workgroup, 'workgroup')
+        collections = client.call('GET', f"/api/workgroups/{body['workgroupId']}/collections")['collections']
+        body['collectionId'] = chosen(collections, collection, 'product collection')
+    job = client.call('POST', '/api/provision', body)
+    seeded = job.get('seededProducts')
+    while job['status'] in ('pending', 'running'):
+        time.sleep(1)
+        job = client.call('GET', f"/api/jobs/{job['id']}")
+        job = job.get('job', job)
+    if job['status'] != 'done':
+        sys.exit(json.dumps(job, ensure_ascii=False))
+    return {**job, 'seededProducts': seeded} if seeded else job
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    create = commands.add_parser('create')
-    create.add_argument('name')
-    create.add_argument('subdomain')
+    new = commands.add_parser('create')
+    new.add_argument('name')
+    new.add_argument('subdomain')
+    new.add_argument('--workgroup', help='name or id')
+    new.add_argument('--collection', help='name or id of a product collection of the workgroup')
+    searched = commands.add_parser('workgroups')
+    searched.add_argument('wanted', help='what the person typed')
+    listed = commands.add_parser('collections')
+    listed.add_argument('workgroup', help='name or id')
+    listed.add_argument('wanted', help='what the person typed')
     theme = commands.add_parser('theme')
     theme.add_argument('site')
     theme.add_argument('file', help='{"colors": {}, "neutrals": {}, "fonts": {}}')
@@ -97,14 +164,17 @@ def main():
     client = Client()
 
     if args.command == 'create':
-        job = client.call('POST', '/api/provision', {'name': args.name, 'subdomain': args.subdomain, 'templateId': 'tpl-shop', 'shopEnabled': True})
-        while job['status'] in ('pending', 'running'):
-            time.sleep(1)
-            job = client.call('GET', f"/api/jobs/{job['id']}")
-            job = job.get('job', job)
-        if job['status'] != 'done':
-            sys.exit(json.dumps(job, ensure_ascii=False))
+        job = create(client, args.name, args.subdomain, args.workgroup, args.collection)
         print(job['storeId'])
+        if 'seededProducts' in job:
+            print('products from the collection:', job['seededProducts']['products'], file=sys.stderr)
+        return
+    if args.command == 'workgroups':
+        show(client.call('GET', '/api/workgroups')['workgroups'], args.wanted)
+        return
+    if args.command == 'collections':
+        workgroup = chosen(client.call('GET', '/api/workgroups')['workgroups'], args.workgroup, 'workgroup')
+        show(client.call('GET', f'/api/workgroups/{workgroup}/collections')['collections'], args.wanted)
         return
 
     store = client.site(args.site)
