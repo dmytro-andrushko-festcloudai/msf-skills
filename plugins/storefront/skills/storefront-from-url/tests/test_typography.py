@@ -34,6 +34,21 @@ class Match(unittest.TestCase):
         self.assertEqual(heading['variant'], 'h1')
         self.assertEqual(heading['customCss'], 'font-weight: 400; text-transform: uppercase;')
 
+    def test_a_style_names_its_font_only_when_it_is_not_the_one_of_the_site(self):
+        result = match([sample('p', 16, 900), sample('h1', 90, 60, family='Vesnina'), sample('h2', 60, 40, family='Vesnina'), sample('h3', 24, 30)])
+        self.assertEqual(result['families'], {'heading': 'Vesnina', 'body': 'Montserrat'})
+        self.assertEqual(result['fonts'], {'h3': 'Montserrat'})
+
+    def test_a_text_in_another_font_than_its_style_says_which_one_to_take(self):
+        result = match([sample('p', 16, 900), sample('h1', 90, 60, 700, family='Vesnina'), sample('p', 90, 20, 700)])
+        other = next(s for s in result['styles'] if s['size'] == 90 and s['family'] == 'Montserrat')
+        self.assertEqual(other['customCss'], 'font-family: var(--font-body);')
+
+    def test_a_site_has_at_most_four_fonts_and_the_rest_are_named(self):
+        result = match([sample('p', 16, 900, family='A'), sample('h1', 90, 90, family='B'), sample('h2', 60, 50, family='C'), sample('h3', 40, 30, family='D'), sample('h4', 24, 10, family='E')])
+        self.assertEqual(result['fonts'], {'h2': 'C', 'h3': 'D'})
+        self.assertEqual(result['droppedFonts'], {'h4': 'E'})
+
     def test_family_name(self):
         self.assertEqual(family_name('__Montserrat_Fallback_5f, sans-serif'), 'Montserrat')
 

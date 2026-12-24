@@ -5,6 +5,8 @@ import re
 import sys
 
 HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
+# MAX_SITE_FONTS of block-schema.
+MOST_FONTS = 4
 # Size and weight a variant has when the theme says nothing (TYPE_DEFAULTS of block-schema).
 WEIGHT = {'h1': 700, 'h2': 700, 'h3': 600, 'h4': 600, 'h5': 600, 'h6': 600}
 
@@ -57,6 +59,21 @@ def match(samples):
         sizes['caption'] = smaller[-1]
     types = {variant: style_of(samples, size, variant in HEADINGS) for variant, size in sizes.items()}
 
+    headings = [s for s in samples if round(s['size']) > body]
+    body_family = family_name(heaviest(plain or samples, lambda s: s['family']))
+    heading_family = family_name(heaviest(headings, lambda s: s['family'])) if headings else body_family
+    fonts, dropped, used = {}, {}, {heading_family, body_family}
+    for variant, size in sizes.items():
+        family = family_name(heaviest([s for s in samples if round(s['size']) == size], lambda s: s['family']))
+        if family == (heading_family if variant in HEADINGS else body_family):
+            continue
+        if family not in used and len(used) == MOST_FONTS:
+            dropped[variant] = family
+            continue
+        used.add(family)
+        fonts[variant] = family
+    slots = {**{family: variant for variant, family in reversed(fonts.items())}, heading_family: 'heading', body_family: 'body'}
+
     styles = {}
     for s in samples:
         size = round(s['size'])
@@ -66,6 +83,9 @@ def match(samples):
         entry['tags'].add(s['tag'])
         entry['chars'] += s['chars']
         css = []
+        own = fonts.get(variant, heading_family if variant in HEADINGS else body_family)
+        if key[0] != own and key[0] in slots:
+            css.append(f'font-family: var(--font-{slots[key[0]]});')
         if s['weight'] != WEIGHT.get(variant, 400):
             css.append(f"font-weight: {s['weight']};")
         if s['transform'] != 'none':
@@ -74,10 +94,10 @@ def match(samples):
             css.append(f"letter-spacing: {s['spacing']}px;")
         entry['customCss'] = ' '.join(css)
 
-    headings = [s for s in samples if round(s['size']) > body]
-    body_family = family_name(heaviest(plain or samples, lambda s: s['family']))
     return {
-        'families': {'heading': family_name(heaviest(headings, lambda s: s['family'])) if headings else body_family, 'body': body_family},
+        'families': {'heading': heading_family, 'body': body_family},
+        'fonts': fonts,
+        'droppedFonts': dropped,
         'type': types,
         'styles': sorted(({**e, 'tags': sorted(e['tags'])} for e in styles.values()), key=lambda e: -e['chars']),
     }
@@ -91,4 +111,4 @@ if __name__ == '__main__':
     result = match(captured)
     with open(sys.argv[-1], 'w') as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)
-    print(json.dumps({'families': result['families'], 'type': result['type']}, ensure_ascii=False))
+    print(json.dumps({name: result[name] for name in ('families', 'fonts', 'droppedFonts', 'type')}, ensure_ascii=False))

@@ -5,6 +5,7 @@ import difflib
 import json
 import mimetypes
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -52,7 +53,28 @@ def set_branding(client, store_id, logo, favicon, alt):
     client.call('PATCH', f'/api/stores/{store_id}', {'settings': {'branding': branding}})
 
 
-def merged_theme(current, matched, wanted):
+def shared_fonts():
+    """The font names every site may use, as the schema of the checkout lists them."""
+    path = os.path.join(os.environ.get('STOREFRONT_REPO', '.'), 'poc/packages/block-schema/src/theme-rules.ts')
+    try:
+        with open(path) as handle:
+            listed = re.search(r'THEME_FONTS = \[(.*?)\]', handle.read(), re.S)
+    except FileNotFoundError:
+        return []
+    return re.findall(r"'([^']+)'", listed.group(1)) if listed else []
+
+
+def font_choice(family, theme, families, shared):
+    if family == families['body']:
+        return theme['fonts']['body']
+    if family == families['heading']:
+        return theme['fonts']['heading']
+    named = {name.casefold(): name for name in shared}
+    named.update({font['name'].casefold(): 'own:' + font['id'] for font in theme.get('ownFonts', [])})
+    return named.get(family.casefold())
+
+
+def merged_theme(current, matched, wanted, shared=()):
     """The server takes only a whole theme, so the changes are laid over the stored one."""
     theme = json.loads(json.dumps(current))
     theme.setdefault('fonts', {'heading': 'Inter', 'body': 'Inter'})
@@ -61,7 +83,13 @@ def merged_theme(current, matched, wanted):
     theme['neutrals'].update(wanted.get('neutrals', {}))
     theme['fonts'].update(wanted.get('fonts', {}))
     if matched:
-        theme['type'] = matched['type']
+        theme['type'] = json.loads(json.dumps(matched['type']))
+        for variant, family in matched.get('fonts', {}).items():
+            choice = font_choice(family, theme, matched['families'], shared)
+            if choice:
+                theme['type'][variant]['font'] = choice
+            else:
+                print(f'{variant}: the site has no font "{family}", it keeps the one of the site', file=sys.stderr)
     return theme
 
 
@@ -187,7 +215,7 @@ def main():
         if args.typography:
             with open(args.typography) as handle:
                 matched = json.load(handle)
-        client.call('PATCH', api, {'theme': merged_theme(store['theme'], matched, wanted)})
+        client.call('PATCH', api, {'theme': merged_theme(store['theme'], matched, wanted, shared_fonts())})
         print('theme saved')
     elif args.command == 'font':
         if not args.rights_confirmed:
