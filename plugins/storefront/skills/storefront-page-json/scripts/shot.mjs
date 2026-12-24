@@ -1,10 +1,11 @@
-// Screenshots the draft preview of a page at desktop and phone width.
+// Screenshots the draft preview of a page. Without widths: desktop and phone.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from './playwright.mjs';
 
-const [site, slug = 'home', out = '.'] = process.argv.slice(2);
-if (!site) throw new Error('Usage: shot.mjs <site> [slug] [out-dir]');
+const [site, slug = 'home', out = '.', wanted] = process.argv.slice(2);
+const WIDTHS = wanted ? wanted.split(',').map((width) => [`page-${width}`, Number(width)]) : [['desktop', 1440], ['mobile', 390]];
+if (!site) throw new Error('Usage: shot.mjs <site> [slug] [out-dir] [390,768,1440,2560]');
 const BASE = process.env.STOREFRONT_URL ?? 'http://localhost:3100';
 const host = new URL(BASE).hostname;
 if (!['localhost', '127.0.0.1', '[::1]'].includes(host) && !host.endsWith('.localhost')) throw new Error(`Only a local dev server is allowed, not ${host}`);
@@ -27,9 +28,15 @@ const { url } = await call('/api/preview-links', { scope: 'preview', slug, store
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
-for (const [name, width] of [['desktop', 1440], ['mobile', 390]]) {
+for (const [name, width] of WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.goto(new URL(url, BASE).href, { waitUntil: 'networkidle' });
+  if (await page.locator('[role=dialog]').first().waitFor({ timeout: 1500 }).then(() => true, () => false)) {
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(out, `popup-${width}.png`) });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += 600) {
     await page.evaluate((top) => window.scrollTo(0, top), y);

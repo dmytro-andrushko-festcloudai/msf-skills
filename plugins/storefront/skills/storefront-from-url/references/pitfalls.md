@@ -6,6 +6,8 @@
 | A tall empty band under a banner slider | `aspectRatio` has no effect on library pictures | `heightMode: "fixed"` and `height` per device on the `Image` |
 | A tile grid is narrower than the column | The parent aligns children to the start | `widthMode: "fixed"`, `width: "100%"` on the `Grid` and its column, then check |
 | "Spacing: 1 to 4 sizes" on push | `calc()` is not a size | Use plain sizes and `maxWidth` with `margin: "0 auto"` |
+| The menu drifts away from the logo on a wide screen | It fills the row, while the reference keeps it in the middle | Header items with `anchor: "center"` around the logo: the `split` template |
+| "it may refuse automated visitors" on capture | The site blocks scripts, or the address is wrong | Tell the person; do not build from an empty capture |
 | "This address cannot be used" | `tel:` and `mailto:` are not allowed in links | Link to `/contact` |
 | "Unrecognized key: network" | Footer social items are `{ icon, href }` | Use `icon` |
 | Product fields are not where you sent them | You send `title`, the list returns `name` | Compare by `name` |

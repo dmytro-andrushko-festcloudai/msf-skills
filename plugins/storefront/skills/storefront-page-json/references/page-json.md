@@ -24,10 +24,10 @@
 
 ```json
 { "theme": { "colors": { "primary": { "source": "#b8c635" }, "secondary": { "source": "#af1f24" }, "accent": { "source": "#977241" } },
-  "neutrals": { "bg": "#fff7e7", "surface": "#f5e6ce", "text": "#540708" }, "fonts": { "heading": "Georgia", "body": "Open Sans" } } }
+  "neutrals": { "bg": "#fff7e7", "surface": "#f5e6ce", "text": "#540708" }, "fonts": { "heading": "Lora", "body": "Open Sans" } } }
 ```
 
-Fonts are a closed list: `system-ui`, `Inter`, `Georgia`, `Merriweather`, `Roboto`, `Open Sans`.
+Fonts are a closed list, `THEME_FONTS` in `block-schema/src/theme-rules.ts`, plus the site's own uploaded ones as `own:<id>`. A text style can have its own: `"type": { "h3": { "size": 24, "line": 30, "font": "Montserrat" } }`. At most four different fonts per site.
 
 ## Site logo and favicon
 

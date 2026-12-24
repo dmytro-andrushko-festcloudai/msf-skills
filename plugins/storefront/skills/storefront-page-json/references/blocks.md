@@ -19,6 +19,7 @@ A section is a `Stack` with `as: "section"` under another name. The name tells t
 | `Image` | `src`, `mediaId`, `alt`, `fit`, `aspectRatio`, `widthMode`, `width`, `heightMode`, `height` |
 | `Accordion` | `items: [{ question, answer }]`, `allowMultiple` |
 | `ProductList` | `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
+| `Modal` | `label`, `widthMode: "fixed"` with `width`, `padding`, `bgColor`, `borderRadius`, `backdrop` (colour over the page), `blur`, `closeButton`, `closeOnBackdrop`, `openAtStart` (one per page). Without `closeButton` and `closeOnBackdrop` a button inside must close it: `onClick: { kind: "invoke", target: "<modal id>", method: "close" }` |
 | `SiteLogo` | `logoHeight` (16 to 96); the picture comes from Branding |
 | `NavMenu` | `menu` (`main`, `footer`, `legal`), `part` (`all`, `first`, `second`), `display` (`row`, `columns`), `collapse` (`tablet`, `laptop`), `align` (`start`, `center`) |
 | `CartLink` | `icon` (`cart`, `bag`, `basket`, `tote`); header only |
@@ -39,7 +40,7 @@ $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.j
 ```json
 {
   "header": { "template": "classic", "cartIcon": "bag", "languages": false, "logoHeight": 40,
-    "button": { "text": "Book", "href": "/contact" }, "settings": { "headerScroll": "sticky" } },
+    "button": { "text": "Book", "href": "/contact" }, "row": { "maxWidth": "1248px" }, "settings": { "headerScroll": "sticky" } },
   "footer": { "template": "columns", "about": "...", "copyright": "© 2026 Brand", "contacts": true },
   "nav": { "main": [{ "label": "Shop", "href": "/products" }], "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }] }
 }
@@ -53,6 +54,8 @@ $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.j
 | `centeredNav` | like `classic` with the menu centred on the page |
 
 Footer templates: `wide` (logo, menu row, contacts side by side), `columns` (menu in columns), `simple` (everything centred). Leave out `cartIcon` for no cart and `button` for no button.
+
+`row` sets the bar inside the header: `maxWidth` (it then stands in the middle), `padding`, `gap`, `minHeight`. Padding is for the desktop only; smaller screens keep the room for their menu button. Leave `maxWidth` out when the languages or the cart stand at the edges of the screen, because it would pull them in too.
 
 `settings` of the header, all closed lists; leaving `settings` out gives the second column, meant for a dark picture under the menu:
 
@@ -80,4 +83,5 @@ An address is a page of the site or `https://`. Start from the blocks `pull` ret
 
 - **Centred content column:** `widthMode: "fill"`, `maxWidth: "1200px"`, `margin: "0 auto"`. `maxWidth` alone leaves it on the left. Inside a centring section use `widthMode: "fixed"`, `width: "100%"` with the same two props.
 - **Banner:** a section with `backgroundImage`, `minHeight`, `verticalAlign: "center"`, and a `bgColor` close to the picture for the moment before it loads.
+- **Popup with a picture from edge to edge:** a `Modal` with `padding: "0"`, an `Image` first, then a `Stack` with the padding, the texts and the buttons. For buttons under each other on a phone give their row `adaptive: { "mobile": { "direction": "column" } }`.
 - **Clickable card:** a `Stack` with `href`, `backgroundImage` and `customCss: "text-decoration: none;"`.
