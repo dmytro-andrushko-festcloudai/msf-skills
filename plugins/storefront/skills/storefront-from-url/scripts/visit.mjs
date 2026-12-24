@@ -27,13 +27,14 @@ async function open(browser, url, viewport, { publicOnly, onResponse } = {}) {
   }
 }
 
-async function scrollThrough(page) {
+export async function scrollThrough(page) {
   // Some pages load more for as long as someone scrolls.
   const LONGEST = 20000;
   for (let y = 0; y < Math.min(LONGEST, await page.evaluate(() => document.documentElement.scrollHeight)); y += 600) {
     await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
     await page.waitForTimeout(120);
   }
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete || !i.checkVisibility()), undefined, { timeout: 6000 }).catch(() => {});
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.waitForTimeout(600);
 }

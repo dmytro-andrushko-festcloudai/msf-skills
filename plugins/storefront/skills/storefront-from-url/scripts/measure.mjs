@@ -153,12 +153,14 @@ function snapshot() {
     return rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 2 - share * Math.min(r.height, rects[i - 1].height));
   };
   const isSection = (e) => e.matches('section, footer, article');
+  // Real sections stay sections however far one climbs over the other.
+  const sectionsInTurn = (elements) => elements.length > 1 && elements.every((e, i) => e.matches('section') && (i === 0 || e.getBoundingClientRect().top >= elements[i - 1].getBoundingClientRect().top + 40));
   function bandsOf(e) {
     const bands = kids(e).filter(isBand);
     if (bands.length === 0) return [];
     return bands.flatMap((band) => {
       const tall = kids(band).filter((c) => !outside(c) && c.getBoundingClientRect().height >= 40);
-      const inner = oneUnderAnother(tall, 0.25) ? tall.filter(isBand) : [];
+      const inner = oneUnderAnother(tall, 0.25) || sectionsInTurn(tall) ? tall.filter(isBand) : [];
       const long = band.getBoundingClientRect().height > innerHeight * 1.8;
       if (isSection(band)) return long && inner.length > 1 ? bandsOf(band) : [band];
       const holdsSections = band.matches('main') || band.querySelector('section, footer') || long;
