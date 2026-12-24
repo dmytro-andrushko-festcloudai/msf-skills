@@ -53,6 +53,13 @@ def set_branding(client, store_id, logo, favicon, alt):
     client.call('PATCH', f'/api/stores/{store_id}', {'settings': {'branding': branding}})
 
 
+def set_contact(client, store_id, phone, email):
+    contact = {key: value for key, value in (('phone', phone), ('email', email)) if value}
+    if not contact:
+        sys.exit('Pass --phone, --email or both')
+    client.call('PATCH', f'/api/stores/{store_id}', {'settings': {'contact': contact}})
+
+
 def shared_fonts():
     """The font names every site may use, as the schema of the checkout lists them."""
     path = os.path.join(os.environ.get('STOREFRONT_REPO', '.'), 'poc/packages/block-schema/src/theme-rules.ts')
@@ -64,17 +71,21 @@ def shared_fonts():
     return re.findall(r"'([^']+)'", listed.group(1)) if listed else []
 
 
-def font_choice(family, theme, families, shared):
-    if family == families['body']:
-        return theme['fonts']['body']
-    if family == families['heading']:
-        return theme['fonts']['heading']
+def site_font(family, theme, shared):
     def plain(name):
         return re.sub(r'[\W_]', '', name).casefold()
 
     named = {plain(name): name for name in shared}
     named.update({plain(font['name']): 'own:' + font['id'] for font in theme.get('ownFonts', [])})
     return named.get(plain(family))
+
+
+def font_choice(family, theme, families, shared):
+    if family == families['body']:
+        return theme['fonts']['body']
+    if family == families['heading']:
+        return theme['fonts']['heading']
+    return site_font(family, theme, shared)
 
 
 def merged_theme(current, matched, wanted, shared=()):
@@ -84,7 +95,7 @@ def merged_theme(current, matched, wanted, shared=()):
     for name, value in wanted.get('colors', {}).items():
         theme['colors'][name] = {'source': value}
     theme['neutrals'].update(wanted.get('neutrals', {}))
-    theme['fonts'].update(wanted.get('fonts', {}))
+    theme['fonts'].update({place: site_font(family, theme, shared) or family for place, family in wanted.get('fonts', {}).items()})
     if matched:
         theme['type'] = json.loads(json.dumps(matched['type']))
         for variant, family in matched.get('fonts', {}).items():
@@ -184,6 +195,10 @@ def main():
     branding.add_argument('--logo')
     branding.add_argument('--favicon')
     branding.add_argument('--alt', help='what the logo says')
+    contact = commands.add_parser('contact')
+    contact.add_argument('site')
+    contact.add_argument('--phone')
+    contact.add_argument('--email')
     products = commands.add_parser('products')
     products.add_argument('site')
     products.add_argument('file', help='[{"title", "price", "compareAt"?, "description"?, "sku"?, "picture"?: path}]')
@@ -242,6 +257,9 @@ def main():
             sys.exit('Pass --logo, --favicon or both')
         set_branding(client, store['id'], args.logo, args.favicon, args.alt)
         print('branding saved')
+    elif args.command == 'contact':
+        set_contact(client, store['id'], args.phone, args.email)
+        print('contact saved')
     elif args.command == 'products':
         with open(args.file) as handle:
             wanted = json.load(handle)

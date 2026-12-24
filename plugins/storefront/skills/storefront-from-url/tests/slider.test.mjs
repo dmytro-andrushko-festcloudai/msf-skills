@@ -56,3 +56,18 @@ test('waits for a slow picture before it takes the shot', async () => {
   assert.equal(await page.evaluate(() => document.images[0].naturalWidth), 50);
   await page.close();
 });
+
+test('sums of money are products only when there is something to open, and a low banner is still a hero', async () => {
+  const kinds = [];
+  for (const width of [1440, 2560]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.setContent(`<style>*{margin:0} .row{display:flex} .row div{flex:1;height:200px}</style><header style="height:80px"><a href="/">Shop</a><a href="/a">About</a></header>
+      <main><section style="height:260px;background-image:url(/a.png)"><h1 style="font-size:60px">Contacts</h1></section>
+      <section><h2>Start with us</h2><div class="row"><div>Abroad: $180</div><div>At home: $50</div><div>Fee: $20</div></div></section>
+      <section><h2>Ask</h2><form><input name="a"><input name="b"><textarea></textarea><label><input type="radio">up to 100 €</label> <label><input type="radio">up to 200 €</label> <label><input type="radio">over 200 €</label></form></section>
+      <section><h2>Buy</h2><div class="row"><div><a href="/1">Mug</a> <b>$1</b></div><div><a href="/2">Cap</a> <b>$2</b></div><div><a href="/3">Pen</a> <b>$3</b></div></div></section></main>`);
+    kinds.push(await measure(page));
+    await page.close();
+  }
+  assert.deepEqual(layoutOf({ 1440: kinds[0], 2560: kinds[1] }).sections.map((s) => s.kind), ['hero', 'cards', 'form', 'products']);
+});

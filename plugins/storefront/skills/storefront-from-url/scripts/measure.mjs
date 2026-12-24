@@ -248,6 +248,7 @@ function snapshot() {
       logos: pictures.length >= 4 && pictures.every((p) => p.width <= 260 && p.height <= 140),
       pictures: pictures.length,
       split: Boolean(row) && showsPicture(row[0]) !== showsPicture(row[1]),
+      links: count('a[href]'),
       buttons: count('button, [role=button], a[class*=btn i], a[class*=button i]'),
       copyright: /©|\bcopyright\b/i.test(e.textContent),
       table: count('table') > 0,

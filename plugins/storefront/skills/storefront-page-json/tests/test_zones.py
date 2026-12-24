@@ -58,6 +58,17 @@ class Zones(unittest.TestCase):
         self.assertEqual({k: row[k] for k in ('maxWidth', 'margin', 'padding', 'gap')}, {'maxWidth': '1248px', 'margin': '0 auto', 'padding': '16px 40px', 'gap': '40px'})
         self.assertIn('padding', row['adaptive']['tablet'])
 
+    def test_limits_every_row_of_a_footer_with_its_line(self):
+        done, page = self.run_zones(self.page(), {'footer': {'template': 'wide', 'row': {'maxWidth': '1200px', 'gap': '80px'}, 'settings': {'bgColor': 'var(--color-bg)', 'gap': '20px'}}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        footer = page['content'][-1]['props']
+        self.assertEqual((footer['bgColor'], footer['gap']), ('var(--color-bg)', '20px'))
+        self.assertEqual([(c['props']['maxWidth'], c['props']['margin']) for c in footer['children']], [('1200px', '0 auto')] * 3)
+        # In a column, margins of auto shrink a block to its content unless it has a width.
+        self.assertEqual([(c['props']['widthMode'], c['props']['width']) for c in footer['children']], [('fixed', '100%')] * 3)
+        self.assertEqual(footer['children'][0]['props']['gap'], '80px')
+        self.assertNotIn('gap', footer['children'][1]['props'])
+
     def test_refuses_a_row_setting_it_does_not_know(self):
         done, page = self.run_zones(self.page(), {'header': {'template': 'split', 'row': {'customCss': 'x'}}})
         self.assertNotEqual(done.returncode, 0)

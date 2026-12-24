@@ -2,8 +2,11 @@
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| Library pictures are stretched tall; `aspectRatio` has no effect | The `<img>` carries the file's own `height` attribute | Set `heightMode: "fixed"` and `height` together with `widthMode: "fixed"` and `width` |
+| Library pictures are stretched tall; `aspectRatio` has no effect | The `<img>` carries the file's own `height` attribute | `customCss: "height: auto;"` on every library `Image` without a fixed height; then its own proportions or `aspectRatio` work |
 | A row of pictures keeps their natural size | `width` is ignored unless `widthMode` is `fixed` | Set the mode with the size |
+| A centred `Text` or a small `Stack` sits at the left | It is only as wide as its words | `widthMode: "fixed"`, `width: "100%"` on it and on its column |
+| Headings look too thick | The font has one weight and the browser fakes the bold | `weight: "regular"` on the `Text` |
+| "Unrecognized key" for a field the schema in the repository has | The dev server runs since before that field was added | Ask the person to restart it; do not stop it yourself |
 | The page scrolls sideways on a phone | A long word in a large heading | `font-size: clamp(44px, 10vw, 88px);` |
 | Row of items wraps on desktop | Their widths plus gaps exceed the column | Add the widths up before pushing |
 | Links under a card are underlined or recoloured | The card is an `<a>` | `text-decoration: none;` on the linking `Stack`, colour on the `Text` |

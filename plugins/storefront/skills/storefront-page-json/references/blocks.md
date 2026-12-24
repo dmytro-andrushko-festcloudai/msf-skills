@@ -57,6 +57,8 @@ Footer templates: `wide` (logo, menu row, contacts side by side), `columns` (men
 
 `row` sets the bar inside the header: `maxWidth` (it then stands in the middle), `padding`, `gap`, `minHeight`. Padding is for the desktop only; smaller screens keep the room for their menu button. Leave `maxWidth` out when the languages or the cart stand at the edges of the screen, because it would pull them in too.
 
+A footer takes `row` too: `maxWidth` limits all its rows and the line between them, `gap` is between the parts of the first row. Its background, padding and gap between the rows go in `settings` (`bgColor`, `padding`, `gap`).
+
 `settings` of the header, all closed lists; leaving `settings` out gives the second column, meant for a dark picture under the menu:
 
 | Setting | Values | Without `settings` | For a plain light header |

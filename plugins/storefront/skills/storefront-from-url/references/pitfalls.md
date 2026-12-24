@@ -3,7 +3,8 @@
 | What you see | Why | What to do |
 | --- | --- | --- |
 | A `ProductList` carousel stretches the phone screen sideways | It sits in a column `Stack` inside another `Stack` | Put the list and its title directly in the page content |
-| A tall empty band under a banner slider | `aspectRatio` has no effect on library pictures | `heightMode: "fixed"` and `height` per device on the `Image` |
+| A tall empty band under a banner slider | `aspectRatio` has no effect on library pictures | `customCss: "height: auto;"` on the `Image` |
+| Empty places on a screenshot of the reference | Its pictures load late | Look at `images` in `page.json` and in the captured page before leaving a picture out |
 | A tile grid is narrower than the column | The parent aligns children to the start | `widthMode: "fixed"`, `width: "100%"` on the `Grid` and its column, then check |
 | "Spacing: 1 to 4 sizes" on push | `calc()` is not a size | Use plain sizes and `maxWidth` with `margin: "0 auto"` |
 | The menu drifts away from the logo on a wide screen | It fills the row, while the reference keeps it in the middle | Header items with `anchor: "center"` around the logo: the `split` template |

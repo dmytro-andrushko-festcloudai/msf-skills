@@ -20,12 +20,14 @@ const { validatePage } = await source('validate.ts');
 const page = JSON.parse(readFileSync(pageFile, 'utf8'));
 const spec = JSON.parse(readFileSync(specFile, 'utf8'));
 
-const ROW = ['maxWidth', 'padding', 'gap', 'minHeight'];
+const ROW = { header: ['maxWidth', 'padding', 'gap', 'minHeight'], footer: ['maxWidth', 'gap'] };
 
-function setRow(zone, part, row) {
-  const unknown = Object.keys(row).filter((key) => part !== 'header' || !ROW.includes(key));
-  if (unknown.length) stop(`${part}.row: ${unknown.join(', ')} is not known; a header takes ${ROW.join(', ')}`);
-  Object.assign(zone.props.children[0].props, row, row.maxWidth ? { margin: '0 auto' } : {});
+function setRow(zone, part, { maxWidth, ...first }) {
+  const known = ROW[part];
+  const unknown = Object.keys(first).filter((key) => !known.includes(key));
+  if (unknown.length) stop(`${part}.row: ${unknown.join(', ')} is not known; a ${part} takes ${known.join(', ')}`);
+  Object.assign(zone.props.children[0].props, first);
+  if (maxWidth) for (const band of zone.props.children) Object.assign(band.props, { maxWidth, margin: '0 auto', widthMode: 'fixed', width: '100%' });
   return zone;
 }
 

@@ -48,6 +48,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 6. **Pictures.** Download logo, favicon, slides, tiles and product photos into the scratch folder. Ask for the large file (drop `_small`, `_thumb` and size suffixes). Hidden slides are in the DOM but not on the screenshot. Upload with `python3 $PAGE/storefront.py upload <site> <file> [--folder ...]`.
 
    **Logo and favicon** are site settings: `python3 $SF/site.py branding <site> --logo logo.png --favicon favicon.png --alt "Brand"`. Set both. For the favicon take the largest square PNG from `icons` in `page.json`; `/favicon.ico` is the last resort and is converted. With only an SVG, render it to PNG first. If the reference has no icon at all, say so in the report instead of reusing a wide logo.
+
+   **Phone and email** of the footer are site settings too: `python3 $SF/site.py contact <site> --phone "+380..." --email "..."`, only those the reference shows for the company.
 7. **Products.** Skip this step for a real collection: its products are already there, and none are added by hand. For mock products: `python3 $SF/site.py products <site> products.json` (`title`, `price` number, `compareAt`, `sku`, `description`, `picture` path).
 8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, replace the content, lay out the header and footer, push.
 

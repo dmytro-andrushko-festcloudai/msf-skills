@@ -61,5 +61,18 @@ class Branding(unittest.TestCase):
         self.assertIn('PNG', str(stop.exception))
 
 
+class Contact(unittest.TestCase):
+    def test_saves_only_what_was_given(self):
+        client = Client()
+        script.set_contact(client, 's1', '+380000000000', None)
+        self.assertEqual(client.calls, [('PATCH', '/api/stores/s1', {'settings': {'contact': {'phone': '+380000000000'}}})])
+
+    def test_refuses_to_save_nothing(self):
+        client = Client()
+        with self.assertRaises(SystemExit):
+            script.set_contact(client, 's1', None, None)
+        self.assertEqual(client.calls, [])
+
+
 if __name__ == '__main__':
     unittest.main()
