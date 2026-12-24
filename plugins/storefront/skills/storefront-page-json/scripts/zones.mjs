@@ -20,8 +20,17 @@ const { validatePage } = await source('validate.ts');
 const page = JSON.parse(readFileSync(pageFile, 'utf8'));
 const spec = JSON.parse(readFileSync(specFile, 'utf8'));
 
+const ROW = ['maxWidth', 'padding', 'gap', 'minHeight'];
+
+function setRow(zone, part, row) {
+  const unknown = Object.keys(row).filter((key) => part !== 'header' || !ROW.includes(key));
+  if (unknown.length) stop(`${part}.row: ${unknown.join(', ')} is not known; a header takes ${ROW.join(', ')}`);
+  Object.assign(zone.props.children[0].props, row, row.maxWidth ? { margin: '0 auto' } : {});
+  return zone;
+}
+
 function build(part, make, templates) {
-  const { template, settings, cartIcon, button, ...said } = spec[part];
+  const { template, settings, cartIcon, button, row, ...said } = spec[part];
   if (!templates.includes(template)) stop(`${part}.template: one of ${templates.join(', ')}`);
   const content = {
     languages: false,
@@ -32,7 +41,8 @@ function build(part, make, templates) {
     ...(button ? { button: { text: button.text, ...(button.href ? { onClick: { kind: 'link', href: button.href } } : {}) } } : {}),
   };
   try {
-    return make(template, content, settings);
+    const zone = make(template, content, settings);
+    return row ? setRow(zone, part, row) : zone;
   } catch (error) {
     stop(`${part}: ${error.message}`);
   }

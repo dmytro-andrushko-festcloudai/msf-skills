@@ -51,6 +51,19 @@ class Zones(unittest.TestCase):
         self.assertEqual(page['root']['props']['siteNav']['main'][0]['label'], 'Shop')
         self.assertIn('Text promo', done.stderr)
 
+    def test_limits_the_row_of_a_header_and_puts_it_in_the_middle(self):
+        done, page = self.run_zones(self.page(), {'header': {'template': 'split', 'row': {'maxWidth': '1248px', 'padding': '16px 40px', 'gap': '40px'}}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        row = page['content'][0]['props']['children'][0]['props']
+        self.assertEqual({k: row[k] for k in ('maxWidth', 'margin', 'padding', 'gap')}, {'maxWidth': '1248px', 'margin': '0 auto', 'padding': '16px 40px', 'gap': '40px'})
+        self.assertIn('padding', row['adaptive']['tablet'])
+
+    def test_refuses_a_row_setting_it_does_not_know(self):
+        done, page = self.run_zones(self.page(), {'header': {'template': 'split', 'row': {'customCss': 'x'}}})
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('header.row', done.stderr)
+        self.assertEqual(page, self.page())
+
     def test_a_refused_value_leaves_the_file_as_it_was(self):
         done, page = self.run_zones(self.page(), {'header': {'template': 'classic', 'cartIcon': 'trolley'}})
         self.assertNotEqual(done.returncode, 0)
