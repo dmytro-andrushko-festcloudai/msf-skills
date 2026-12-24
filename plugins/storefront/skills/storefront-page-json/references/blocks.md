@@ -1,6 +1,6 @@
 # Blocks
 
-The schema is the authority: `poc/packages/block-schema/src/` (`primitives.ts`, `sections.ts`, `layout-blocks.ts`, `shop-blocks.ts`, `site-parts.ts`, `form-blocks.ts`). Read it for any prop not listed here.
+The schema is the authority: `poc/packages/block-schema/src/` (`primitives.ts`, `sections.ts`, `layout-blocks.ts`, `shop-blocks.ts`, `site-elements.ts`, `zone-templates.ts`, `site-nav.ts`, `form-blocks.ts`). Read it for any prop not listed here.
 
 ## Sections
 
@@ -19,8 +19,62 @@ A section is a `Stack` with `as: "section"` under another name. The name tells t
 | `Image` | `src`, `mediaId`, `alt`, `fit`, `aspectRatio`, `widthMode`, `width`, `heightMode`, `height` |
 | `Accordion` | `items: [{ question, answer }]`, `allowMultiple` |
 | `ProductList` | `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
-| `SiteHeader` | `layout` (`classic`, `centered`, `split`, `minimal`), `items`, `logoSrc`, `logoAlt`, `logoHeight` (16 to 96), `overlay` (`off`, `home`, `all`), `textColor`, `afterScroll`, `showCart`, `cta` |
-| `SiteFooter` | `layout`, `columns: [{ title, links }]`, `social` (only `instagram`, `tiktok`, `facebook`, `linkedin`), `legalLinks`, `copyright`, `showContacts` |
+| `SiteLogo` | `logoHeight` (16 to 96); the picture comes from Branding |
+| `NavMenu` | `menu` (`main`, `footer`, `legal`), `part` (`all`, `first`, `second`), `display` (`row`, `columns`), `collapse` (`tablet`, `laptop`), `align` (`start`, `center`) |
+| `CartLink` | `icon` (`cart`, `bag`, `basket`, `tote`); header only |
+| `SocialLinks` | none; the links are in `root.props.siteNav.social` |
+
+## Header and footer
+
+They are ordinary blocks inside the `site-header` and `site-footer` containers. `SiteLogo`, `NavMenu`, `CartLink` and `SocialLinks` are accepted only there, and a header has one menu (two halves `first` and `second` count as one). There is no `SiteHeader` or `SiteFooter` block.
+
+### Laying them out
+
+Do not write a header or footer by hand: take a template, the same ones as "Change layout" in the editor. `scripts/zones.mjs` writes them into a pulled page and refuses a value the schema does not know:
+
+```bash
+$STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.json zones.json
+```
+
+```json
+{
+  "header": { "template": "classic", "cartIcon": "bag", "languages": false, "logoHeight": 40,
+    "button": { "text": "Book", "href": "/contact" }, "settings": { "headerScroll": "sticky" } },
+  "footer": { "template": "columns", "about": "...", "copyright": "© 2026 Brand", "contacts": true },
+  "nav": { "main": [{ "label": "Shop", "href": "/products" }], "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }] }
+}
+```
+
+| Header template | What stands where |
+| --- | --- |
+| `groupedLeft` | logo and menu on the left, actions on the right |
+| `classic` | logo left, menu in the middle, actions right |
+| `split` | first half of the menu, logo in the middle, second half and actions |
+| `centeredNav` | like `classic` with the menu centred on the page |
+
+Footer templates: `wide` (logo, menu row, contacts side by side), `columns` (menu in columns), `simple` (everything centred). Leave out `cartIcon` for no cart and `button` for no button.
+
+`settings` of the header, all closed lists; leaving `settings` out gives the second column, meant for a dark picture under the menu:
+
+| Setting | Values | Without `settings` | For a plain light header |
+| --- | --- | --- | --- |
+| `headerScroll` | `static`, `sticky`, `autoHide` | `autoHide` | `sticky` |
+| `headerOverlay` | `off`, `home`, `all` (over the first section) | `all` | leave out |
+| `headerTextColor` | `light`, `dark` | `light` | leave out |
+| `headerAfterScroll` | `solid`, `transparent`, `fade` (only with an overlay) | `fade` | leave out |
+
+`bgColor` is also accepted there. The script replaces the whole zone and lists on stderr any block it had that no template has a place for.
+
+The menus belong to the site, not to a block:
+
+```json
+"root": { "props": { "siteNav": {
+  "main": [{ "label": "Shop", "href": "/catalog", "children": [{ "label": "New", "href": "/new" }] }],
+  "footer": [], "legal": [], "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }]
+} } }
+```
+
+An address is a page of the site or `https://`. Start from the blocks `pull` returns and change only what the design needs.
 
 ## Patterns
 

@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// Lays out the header and footer of a pulled page with the editor's own templates.
+// Run with the repository's tsx: $STOREFRONT_REPO/poc/node_modules/.bin/tsx zones.mjs page.json zones.json
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const repo = process.env.STOREFRONT_REPO;
+const [pageFile, specFile] = process.argv.slice(2);
+const stop = (message) => {
+  console.error(message);
+  process.exit(1);
+};
+if (!repo || !pageFile || !specFile) stop('Usage: STOREFRONT_REPO=<checkout> tsx zones.mjs page.json zones.json');
+
+const source = (name) => import(pathToFileURL(join(repo, 'poc/packages/block-schema/src', name)).href);
+const { HEADER_TEMPLATES, FOOTER_TEMPLATES, headerFrom, footerFrom, zoneContentOf } = await source('zone-templates.ts');
+const { validatePage } = await source('validate.ts');
+
+const page = JSON.parse(readFileSync(pageFile, 'utf8'));
+const spec = JSON.parse(readFileSync(specFile, 'utf8'));
+
+function build(part, make, templates) {
+  const { template, settings, cartIcon, button, ...said } = spec[part];
+  if (!templates.includes(template)) stop(`${part}.template: one of ${templates.join(', ')}`);
+  const content = {
+    languages: false,
+    contacts: false,
+    logoHeight: 40,
+    ...said,
+    ...(cartIcon ? { cart: { icon: cartIcon } } : {}),
+    ...(button ? { button: { text: button.text, ...(button.href ? { onClick: { kind: 'link', href: button.href } } : {}) } } : {}),
+  };
+  try {
+    return make(template, content, settings);
+  } catch (error) {
+    stop(`${part}: ${error.message}`);
+  }
+}
+
+const zoneId = (part) => `site-${part}`;
+for (const [part, make, templates] of [['header', headerFrom, HEADER_TEMPLATES], ['footer', footerFrom, FOOTER_TEMPLATES]]) {
+  if (!spec[part]) continue;
+  const zone = build(part, make, templates);
+  const at = page.content.findIndex((node) => node.props.id === zoneId(part));
+  if (at >= 0) {
+    for (const lost of zoneContentOf(page.content[at]).own) console.error(`${part}: no place in a template, removed: ${lost.type} ${lost.props.id}`);
+    page.content[at] = zone;
+  } else if (part === 'header') page.content.unshift(zone);
+  else page.content.push(zone);
+}
+if (spec.nav) page.root.props.siteNav = { main: [], footer: [], legal: [], social: [], ...page.root.props.siteNav, ...spec.nav };
+
+// Only what was written here: the sections go by their editor names, which the server translates on save.
+const written = page.content.filter((node) => Object.keys(spec).includes(node.props.id.replace('site-', '')));
+const result = validatePage({ root: page.root, content: written });
+if (!result.ok) stop(result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n'));
+writeFileSync(pageFile, JSON.stringify(page, null, 2));
+console.log('header and footer written');

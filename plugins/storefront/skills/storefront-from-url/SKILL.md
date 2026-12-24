@@ -32,7 +32,9 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
    **Logo and favicon** are site settings: `python3 $SF/site.py branding <site> --logo logo.png --favicon favicon.png --alt "Brand"`. Set both. For the favicon take the largest square PNG from `icons` in `page.json`; `/favicon.ico` is the last resort and is converted. With only an SVG, render it to PNG first. If the reference has no icon at all, say so in the report instead of reusing a wide logo.
 7. **Products.** `python3 $SF/site.py products <site> products.json` (`title`, `price` number, `compareAt`, `sku`, `description`, `picture` path).
-8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, keep header and footer blocks and change their props, replace the rest, push. Set the header menu, footer links and social icons.
+8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, replace the content, lay out the header and footer, push.
+
+   **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From the screenshots of the reference choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles), and the header settings: over the first picture with light text, or plain and sticky. Put the menus and social links in `nav`.
 9. **Compare.** `node $PAGE/shot.mjs <site> <slug> out` for every page, read both widths next to `ref/`, fix, repeat until only the known limits differ.
 10. **Report** in the person's language: address of the site, pages, what matches, whether the logo and the favicon are set, what is approximated and why, every mocked product and placeholder, and that nothing is published.
 
@@ -42,5 +44,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 | --- | --- |
 | Its own categories | No API creates categories or puts own products in them. Tiles are a `Grid` of linked `Stack`s that open `/products` |
 | Its own product card | One card look, set by the theme only |
+| Its own cart picture | Four icons: `cart`, `bag`, `basket`, `tote`. Take the closest |
+| A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside, not a second menu |
+| Social networks beyond Instagram, TikTok, Facebook, LinkedIn | Not offered |
 | Weight, case, spacing per style | The theme holds size and line per variant; the rest is `customCss` on a `Text`. Shop blocks keep theirs |
 | Scripts, animations, widgets | No HTML or script blocks |

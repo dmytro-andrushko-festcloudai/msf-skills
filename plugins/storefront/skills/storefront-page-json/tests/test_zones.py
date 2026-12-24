@@ -1,0 +1,62 @@
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+
+REPO = os.environ.get('STOREFRONT_REPO', '')
+SCRIPT = os.path.join(os.path.dirname(__file__), '..', 'scripts', 'zones.mjs')
+
+
+def node(type_, id_, **props):
+    return {'type': type_, 'props': {'id': id_, **props}}
+
+
+@unittest.skipUnless(REPO, 'set STOREFRONT_REPO to the storefront checkout')
+class Zones(unittest.TestCase):
+    def run_zones(self, page, spec):
+        with tempfile.TemporaryDirectory() as scratch:
+            paths = [os.path.join(scratch, name) for name in ('page.json', 'zones.json')]
+            for path, data in zip(paths, (page, spec)):
+                with open(path, 'w') as handle:
+                    json.dump(data, handle)
+            done = subprocess.run([os.path.join(REPO, 'poc/node_modules/.bin/tsx'), SCRIPT, *paths], capture_output=True, text=True)
+            with open(paths[0]) as handle:
+                return done, json.load(handle)
+
+    def page(self):
+        hero = node('HeroSection', 'hero', **{'as': 'section'}, children=[])
+        old = node('Stack', 'site-header', **{'as': 'header'}, children=[node('Text', 'promo', text='Free delivery')])
+        return {'root': {'props': {'title': 'Home'}}, 'content': [old, hero]}
+
+    def blocks(self, zone):
+        out = {}
+        for child in zone['props'].get('children', []):
+            out[child['type']] = child['props']
+            out.update(self.blocks(child))
+        return out
+
+    def test_writes_the_chosen_layouts_cart_icon_and_menus(self):
+        done, page = self.run_zones(self.page(), {
+            'header': {'template': 'classic', 'cartIcon': 'bag', 'settings': {'headerScroll': 'sticky'}},
+            'footer': {'template': 'simple', 'copyright': '© Brand'},
+            'nav': {'main': [{'label': 'Shop', 'href': '/products'}]},
+        })
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([n['props']['id'] for n in page['content']], ['site-header', 'hero', 'site-footer'])
+        header = page['content'][0]
+        self.assertEqual(header['props']['headerScroll'], 'sticky')
+        self.assertNotIn('headerOverlay', header['props'])
+        self.assertEqual(self.blocks(header)['CartLink']['icon'], 'bag')
+        self.assertEqual(page['root']['props']['siteNav']['main'][0]['label'], 'Shop')
+        self.assertIn('Text promo', done.stderr)
+
+    def test_a_refused_value_leaves_the_file_as_it_was(self):
+        done, page = self.run_zones(self.page(), {'header': {'template': 'classic', 'cartIcon': 'trolley'}})
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('Choose an icon', done.stderr)
+        self.assertEqual(page, self.page())
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -5,6 +5,7 @@ Claude Code skills for the multi-storefront (MSF).
 | Plugin | Skill | What it does |
 | --- | --- | --- |
 | `storefront` | `storefront-page-json` | Builds a site page from a design as block JSON and saves it as a draft |
+| `storefront` | `storefront-from-url` | Recreates the site at a given address: theme, header and footer, pages and products, as drafts |
 
 ## Install from a local folder
 
