@@ -66,7 +66,7 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
    **Popups:** a window with `kind: "site"` becomes a `Modal` with `openAtStart`, its width, corners, background, `backdrop`, `blur` and `closeButton` as measured, and its picture. See the popup pattern in `references/blocks.md`. Say in the report that it opens on every visit and that it does not check anyone's age.
 
-   **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From `layout.header` and the screenshots choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles), and the header settings: over the first picture with light text, or plain and sticky. Put the menus and social links in `nav`.
+   **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From `layout.header` and the screenshots choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles), and the header settings: over the first picture with light text, or plain and sticky. Put the menus in `nav`, the social links in `footer.social`, and the space, padding, colour and text style of the reference's menu links in `menus`.
 9. **Compare.** For every page: `node $SF/compare.mjs ref/01-home <site> <slug> cmp/<slug>`. It measures our preview the way the reference was measured, prints what differs at each width, the most visible first, and writes the whole list to `diff.json` and pictures side by side to `side-page-<width>.png`.
 
    1. Read the list and open the side pictures at all four widths. The list finds what the eye misses; the eye finds what is not measured (a crop, an icon, an order).
@@ -83,13 +83,12 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 | Its own categories | No API creates categories or puts own products in them. Tiles are a `Grid` of linked `Stack`s that open `/products` |
 | A card with something we have no block for (rating, colour dots, amount stepper, second photo on hover) | A card is made of the product's name, photo, prices, description, article, stock, marks, cart and heart. Leave the rest out |
 | Search in the header | No such block |
-| Its own gap between the links of a menu | One gap, 32px |
 | Dots over a slider | Dots stand under it |
 | Product cards wider than 280px in a grid | The theme limits a card of a grid to 280px, and no field changes it; a carousel has no such limit |
 | Its own way of writing a price (small kopiykas, "грн.") | The shop writes every price one way, for example `520,00 ₴` |
 | Its own cart picture | Four icons: `cart`, `bag`, `basket`, `tote`. Take the closest |
 | A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside, not a second menu |
-| Social networks beyond Instagram, TikTok, Facebook, LinkedIn | Not offered |
+| Social networks without an icon (other than Instagram, TikTok, Facebook, LinkedIn) | An `Image` of their icon with an `alt` and a link |
 | Weight, case, spacing and phone sizes per style | The theme holds font, size and line per variant and works out the phone sizes; the rest is `customCss` on a `Text`. Shop blocks keep theirs |
 | A window that opens once per visitor | `openAtStart` opens on every visit |
 | Filters, masks, cut-out shapes, blending | Not in custom CSS. Flatten the picture with them, or leave the effect out |

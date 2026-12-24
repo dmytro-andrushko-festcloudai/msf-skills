@@ -31,14 +31,25 @@ function setRow(zone, part, { maxWidth, ...first }) {
   return zone;
 }
 
-function build(part, make, templates) {
+const NAMES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', linkedin: 'LinkedIn', mail: 'E-mail', phone: 'Phone' };
+
+// A social link is an ordinary icon (or a whole block of the page, passed as it is).
+const socialBlock = (item, i) => (item.type ? item : {
+  type: 'Icon',
+  props: { id: `site-footer-social-${i + 1}`, icon: item.icon, ariaLabel: item.label ?? NAMES[item.icon] ?? item.icon, onClick: { kind: 'link', href: item.href, newTab: true } },
+});
+
+function build(part, make, templates, old) {
   const { template, settings, cartIcon, button, row, ...said } = spec[part];
   if (!templates.includes(template)) stop(`${part}.template: one of ${templates.join(', ')}`);
   const content = {
     languages: false,
     contacts: false,
     logoHeight: 40,
+    ...(old?.content.social ? { social: old.content.social } : {}),
     ...said,
+    ...(said.social ? { social: said.social.map(socialBlock) } : {}),
+    ...(old?.content.menus || said.menus ? { menus: { ...old?.content.menus, ...said.menus } } : {}),
     ...(cartIcon ? { cart: { icon: cartIcon } } : {}),
     ...(button ? { button: { text: button.text, ...(button.href ? { onClick: { kind: 'link', href: button.href } } : {}) } } : {}),
   };
@@ -53,15 +64,17 @@ function build(part, make, templates) {
 const zoneId = (part) => `site-${part}`;
 for (const [part, make, templates] of [['header', headerFrom, HEADER_TEMPLATES], ['footer', footerFrom, FOOTER_TEMPLATES]]) {
   if (!spec[part]) continue;
-  const zone = build(part, make, templates);
   const at = page.content.findIndex((node) => node.props.id === zoneId(part));
-  if (at >= 0) {
-    for (const lost of zoneContentOf(page.content[at]).own) console.error(`${part}: no place in a template, removed: ${lost.type} ${lost.props.id}`);
+  const old = at >= 0 ? zoneContentOf(page.content[at]) : undefined;
+  const zone = build(part, make, templates, old);
+  if (old) {
+    for (const lost of old.own) console.error(`${part}: no place in a template, removed: ${lost.type} ${lost.props.id}`);
     page.content[at] = zone;
   } else if (part === 'header') page.content.unshift(zone);
   else page.content.push(zone);
 }
-if (spec.nav) page.root.props.siteNav = { main: [], footer: [], legal: [], social: [], ...page.root.props.siteNav, ...spec.nav };
+if (spec.nav?.social) stop('nav.social: social links are blocks of the footer, put them in footer.social');
+if (spec.nav) page.root.props.siteNav = { main: [], footer: [], legal: [], ...page.root.props.siteNav, ...spec.nav };
 
 // Only what was written here: the sections go by their editor names, which the server translates on save.
 const written = page.content.filter((node) => Object.keys(spec).includes(node.props.id.replace('site-', '')));

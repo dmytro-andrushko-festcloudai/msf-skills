@@ -10,7 +10,7 @@
 | The menu drifts away from the logo on a wide screen | It fills the row, while the reference keeps it in the middle | Header items with `anchor: "center"` around the logo: the `split` template |
 | "it may refuse automated visitors" on capture | The site blocks scripts, or the address is wrong | Tell the person; do not build from an empty capture |
 | "This address cannot be used" | `tel:` and `mailto:` are not allowed in links | Link to `/contact` |
-| "Unrecognized key: network" | Footer social items are `{ icon, href }` | Use `icon` |
+| "Unrecognized key: social" | Social links are not part of the menus | Put them in `footer.social` as `{ icon, href }` |
 | Product fields are not where you sent them | You send `title`, the list returns `name` | Compare by `name` |
 | The font of the reference looks different on its screenshots | It is declared only with `local()`, so visitors without it see the next family of the list | Copy what is on the screenshot, and name it in the report |
 | A link of the menu opens a window over the home page | The site has no page of its own for it | Make it an ordinary page: `popups[0]` holds its texts, `popup-1440.png` its look |

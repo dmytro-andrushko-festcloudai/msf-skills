@@ -51,6 +51,36 @@ class Zones(unittest.TestCase):
         self.assertEqual(page['root']['props']['siteNav']['main'][0]['label'], 'Shop')
         self.assertIn('Text promo', done.stderr)
 
+    def icons(self, page):
+        row = self.find(page['content'][-1], 'site-footer-social')
+        return [(c['props']['icon'], c['props']['ariaLabel'], c['props']['onClick']['href']) for c in row['props']['children']]
+
+    def find(self, zone, id_):
+        if zone['props']['id'] == id_:
+            return zone
+        return next((hit for hit in (self.find(c, id_) for c in zone['props'].get('children', [])) if hit), None)
+
+    def test_writes_social_links_as_icons_with_names_and_keeps_them_and_the_menu_look(self):
+        done, page = self.run_zones(self.page(), {'footer': {
+            'template': 'wide',
+            'social': [{'icon': 'instagram', 'href': 'https://instagram.com/name'}],
+            'menus': {'footer': {'gap': '24px', 'link': {'padding': '8px'}}},
+        }})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.icons(page), [('instagram', 'Instagram', 'https://instagram.com/name')])
+        self.assertNotIn('social', page['root']['props'].get('siteNav', {}))
+
+        done, page = self.run_zones(page, {'footer': {'template': 'simple'}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.icons(page), [('instagram', 'Instagram', 'https://instagram.com/name')])
+        menu = self.find(page['content'][-1], 'site-footer-menu')['props']
+        self.assertEqual((menu['gap'], menu['children'][0]['props']['padding']), ('24px', '8px'))
+
+    def test_social_links_are_not_part_of_the_menus(self):
+        done, _ = self.run_zones(self.page(), {'nav': {'social': [{'icon': 'instagram', 'href': 'https://instagram.com/name'}]}})
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('footer.social', done.stderr)
+
     def test_limits_the_row_of_a_header_and_puts_it_in_the_middle(self):
         done, page = self.run_zones(self.page(), {'header': {'template': 'split', 'row': {'maxWidth': '1248px', 'padding': '16px 40px', 'gap': '40px'}}})
         self.assertEqual(done.returncode, 0, done.stderr)

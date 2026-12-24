@@ -22,9 +22,9 @@ The ready sections of the editor (`SECTION_PRESETS` in `sections.ts`) are only s
 | `ProductList` | `children` (its card, below), `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
 | `Modal` | `label`, `widthMode: "fixed"` with `width`, `padding`, `bgColor`, `borderRadius`, `backdrop` (colour over the page), `blur`, `closeButton`, `closeOnBackdrop`, `openAtStart` (one per page). Without `closeButton` and `closeOnBackdrop` a button inside must close it: `onClick: { kind: "invoke", target: "<modal id>", method: "close" }` |
 | `SiteLogo` | `logoHeight` (16 to 96); the picture comes from Branding |
-| `NavMenu` | `menu` (`main`, `footer`, `legal`), `part` (`all`, `first`, `second`), `display` (`row`, `columns`), `collapse` (`tablet`, `laptop`), `align` (`start`, `center`) |
+| `NavMenu` | `menu` (`main`, `footer`, `legal`), `part` (`all`, `first`, `second`), `display` (`row`, `columns`), `collapse` (`tablet`, `laptop`), `align` (`start`, `center`), `gap` (space between links), `children` (one `MenuLink`) |
+| `MenuLink` | the look of every link of its menu: `padding`, `color`, `bgColor`, `borderColor`, `borderRadius`, `variant` and `weight` as in `Text`, `customCss`; only inside `NavMenu`, one per menu |
 | `CartLink` | `icon` (`cart`, `bag`, `basket`, `tote`); header only |
-| `SocialLinks` | none; the links are in `root.props.siteNav.social` |
 
 ## Product card
 
@@ -62,7 +62,7 @@ A card holds up to 20 of `Stack`, `Image`, `Text`, `Badge`, `Icon`, `Button` and
 
 ## Header and footer
 
-They are ordinary blocks inside the `site-header` and `site-footer` containers. `SiteLogo`, `NavMenu`, `CartLink` and `SocialLinks` are accepted only there, and a header has one menu (two halves `first` and `second` count as one). There is no `SiteHeader` or `SiteFooter` block.
+They are ordinary blocks inside the `site-header` and `site-footer` containers. `SiteLogo`, `NavMenu` and `CartLink` are accepted only there, and a header has one menu (two halves `first` and `second` count as one). There is no `SiteHeader` or `SiteFooter` block.
 
 ### Laying them out
 
@@ -76,8 +76,10 @@ $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.j
 {
   "header": { "template": "classic", "cartIcon": "bag", "languages": false, "logoHeight": 40,
     "button": { "text": "Book", "href": "/contact" }, "row": { "maxWidth": "1248px" }, "settings": { "headerScroll": "sticky" } },
-  "footer": { "template": "columns", "about": "...", "copyright": "© 2026 Brand", "contacts": true },
-  "nav": { "main": [{ "label": "Shop", "href": "/products" }], "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }] }
+  "footer": { "template": "columns", "about": "...", "copyright": "© 2026 Brand", "contacts": true,
+    "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }],
+    "menus": { "footer": { "gap": "24px", "link": { "padding": "4px 0" } } } },
+  "nav": { "main": [{ "label": "Shop", "href": "/products" }] }
 }
 ```
 
@@ -105,12 +107,16 @@ A footer takes `row` too: `maxWidth` limits all its rows and the line between th
 
 `bgColor` is also accepted there. The script replaces the whole zone and lists on stderr any block it had that no template has a place for.
 
+**Social links** are ordinary `Icon` blocks (or `Image` blocks for the reference's own pictures) with an `onClick` link, in the `Stack` `site-footer-social`. `footer.social` of `zones.mjs` writes the icons (`instagram`, `tiktok`, `facebook`, `linkedin`, `mail`, `phone`); for another network upload its picture and pass an `Image` block with an `alt`. A linked icon needs `ariaLabel`, a linked picture `alt`. Left out, the blocks already there stay.
+
+**The look of the menu links** goes in `menus` of the zone: `main` for the header, `footer` and `legal` for the footer, each `{ "gap": "24px", "link": { ...MenuLink fields } }`. Left out, the look already there stays.
+
 The menus belong to the site, not to a block:
 
 ```json
 "root": { "props": { "siteNav": {
   "main": [{ "label": "Shop", "href": "/catalog", "children": [{ "label": "New", "href": "/new" }] }],
-  "footer": [], "legal": [], "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }]
+  "footer": [], "legal": []
 } } }
 ```
 
