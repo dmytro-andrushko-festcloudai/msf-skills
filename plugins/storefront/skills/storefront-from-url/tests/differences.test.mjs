@@ -107,3 +107,7 @@ test('looks at our site only on this computer', () => {
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /Only a local dev server/);
 });
+
+test('the same words written in two blocks are not a difference', async () => {
+  assert.deepEqual(await changed(['<footer>© Small shop</footer>', '<footer><p>© Small</p><p>shop</p></footer>']), []);
+});

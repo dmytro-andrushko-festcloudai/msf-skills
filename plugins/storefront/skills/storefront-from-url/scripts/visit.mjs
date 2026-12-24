@@ -34,7 +34,8 @@ export async function scrollThrough(page) {
     await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
     await page.waitForTimeout(120);
   }
-  await page.waitForFunction(() => [...document.images].every((i) => i.complete || !i.checkVisibility()), undefined, { timeout: 6000 }).catch(() => {});
+  // A lazy picture of a slide far beside the screen never loads by itself.
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete || !i.checkVisibility() || i.getBoundingClientRect().left >= innerWidth || i.getBoundingClientRect().right <= 0), undefined, { timeout: 6000 }).catch(() => {});
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.waitForTimeout(600);
 }

@@ -194,10 +194,12 @@ function snapshot() {
     const whole = [Math.max(0, r.left + parseFloat(s.paddingLeft)), Math.min(view, r.right - parseFloat(s.paddingRight))];
     // A column with a limit of its own, narrower than the screen and in its middle.
     const limited = r.width < view - 16 && Math.abs(r.left + r.width / 2 - view / 2) <= 2;
-    if (ownText(e) || limited) return whole;
+    if (ownText(e)) return whole;
     const parts = kids(e).filter((c) => !(getComputedStyle(c).position === 'absolute' && !clean(c.textContent)));
     if (parts.length === 0) return whole;
-    if (!oneUnderAnother(parts)) {
+    const stacked = oneUnderAnother(parts);
+    if (limited && stacked) return whole;
+    if (!stacked) {
       const rooms = parts.map(roomOf);
       return [whole[0] + Math.min(...rooms.map((room) => room[0])), whole[1] - Math.min(...rooms.map((room) => room[1]))];
     }

@@ -55,6 +55,30 @@ function pairBy(reference, ours, key) {
   return { pairs, extra: free };
 }
 
+/** Leaves out words that the other side writes as neighbouring blocks: one text there, several here, or the other way round. */
+function withoutSplit(missing, extra) {
+  const joined = (whole, pieces) => {
+    const words = plain(whole.text);
+    for (let from = 0; from < pieces.length; from += 1) {
+      let text = '';
+      for (let to = from; to < pieces.length; to += 1) {
+        text = `${text} ${plain(pieces[to].text)}`.trim();
+        if (text === words) return pieces.slice(from, to + 1);
+        if (!words.startsWith(text)) break;
+      }
+    }
+    return [];
+  };
+  const same = new Set();
+  for (const [wholes, pieces] of [[missing, extra], [extra, missing]]) {
+    for (const whole of wholes) {
+      const found = joined(whole, pieces.filter((p) => !same.has(p)));
+      if (found.length > 1) for (const one of [whole, ...found]) same.add(one);
+    }
+  }
+  return same;
+}
+
 /** @returns {{ checks: number, list: { width: number, where: string, what: string, reference: unknown, ours: unknown, weight: number }[], byWidth: Record<string, { checks: number, wrong: number }> }} */
 export function differences(reference, ours) {
   const list = [];
@@ -118,8 +142,10 @@ export function differences(reference, ours) {
       return side.texts.filter((t) => t.x < width && t.x + t.width > 0 && t.y < end);
     };
     const { pairs, extra } = pairBy(words(one, grid), words(two, other), (t) => plain(t.text));
+    const split = withoutSplit(pairs.filter(([, pair]) => !pair).map(([text]) => text), extra);
     for (const [text, pair] of pairs) {
       const name = short(text.text);
+      if (split.has(text)) continue;
       if (!pair) { if (plain(text.text)) present(where, `text ${name}`, 70); continue; }
       near(where, `size of ${name}`, text.size, pair.size, 1, 40);
       near(where, `line height of ${name}`, text.line, pair.line, 2, 15);
@@ -129,7 +155,7 @@ export function differences(reference, ours) {
       color(where, `colour of ${name}`, text.color, pair.color, 35);
     }
     if (shop) return;
-    for (const text of extra) if (plain(text.text)) check(where, `text ${short(text.text)}`, 'nothing', 'there', false, 45);
+    for (const text of extra) if (plain(text.text) && !split.has(text)) check(where, `text ${short(text.text)}`, 'nothing', 'there', false, 45);
 
     const seen = (side) => side.images.filter((i) => i.width >= 24 && i.height >= 24 && i.x < width && i.x + i.width > 0).sort((x, y) => x.y - y.y || x.x - y.x);
     const [pictures, own] = [seen(one), seen(two)];

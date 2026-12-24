@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from '../../storefront-page-json/scripts/playwright.mjs';
 import { measure } from '../scripts/measure.mjs';
-import { visit } from '../scripts/visit.mjs';
+import { scrollThrough, visit } from '../scripts/visit.mjs';
 
 let browser;
 let seen;
@@ -45,4 +45,29 @@ test('finds the limit of the header row and places its parts by the row', () => 
 
 test('a fixed header with room left for it does not lie over the first section', () => {
   assert.deepEqual(seen.headerStates.behaviour, { headerScroll: 'sticky', overFirstSection: false });
+});
+
+test('the room inside the cells of a centred row is not content', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 800 } });
+  const cells = '<div class="cell"><a href="/x" style="display:block;height:200px;background:#321">Tile</a></div>'.repeat(4);
+  await page.setContent(`<style>*{margin:0;box-sizing:border-box}.row{width:1300px;margin:0 auto;display:flex}.cell{width:25%;padding:0 15px}</style><header style="height:80px"><a href="/">Shop</a></header><main><section><div class="row">${cells}</div></section></main>`);
+  const { x, width } = (await measure(page)).sections[0].content;
+  assert.deepEqual([x, width], [85, 1270]);
+  await page.close();
+});
+
+test('does not wait for a picture that stands far beside the screen', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 800 } });
+  await page.goto(new URL('./fixtures/boxed.html', import.meta.url).href);
+  await page.evaluate(() => {
+    const strip = document.createElement('div');
+    strip.style.cssText = 'overflow-x:auto;height:100px;display:flex';
+    strip.innerHTML = '<i style="flex:0 0 9000px"></i><img loading="lazy" width="50" height="50">';
+    document.body.append(strip);
+    Object.defineProperty(strip.lastChild, 'complete', { value: false });
+  });
+  const start = Date.now();
+  await scrollThrough(page);
+  assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`);
+  await page.close();
 });
