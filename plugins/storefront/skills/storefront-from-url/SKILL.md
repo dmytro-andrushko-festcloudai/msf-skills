@@ -85,6 +85,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 | Search in the header | No such block |
 | Its own gap between the links of a menu | One gap, 32px |
 | Dots over a slider | Dots stand under it |
+| Product cards wider than 280px in a grid | The theme limits a card of a grid to 280px, and no field changes it; a carousel has no such limit |
+| Its own way of writing a price (small kopiykas, "грн.") | The shop writes every price one way, for example `520,00 ₴` |
 | Its own cart picture | Four icons: `cart`, `bag`, `basket`, `tote`. Take the closest |
 | A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside, not a second menu |
 | Social networks beyond Instagram, TikTok, Facebook, LinkedIn | Not offered |
