@@ -71,3 +71,10 @@ test('does not wait for a picture that stands far beside the screen', async () =
   assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`);
   await page.close();
 });
+
+test('a button whose outline is an inner shadow is a button', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 800 } });
+  await page.setContent('<header style="height:80px"><a href="/">Shop</a></header><main><section style="height:300px"><a href="/faq" style="display:inline-block;padding:20px;box-shadow:rgb(10, 20, 30) 0 0 0 2px inset">All questions</a></section></main>');
+  assert.deepEqual((await measure(page)).buttons.map((b) => [b.text, b.border]), [['All questions', '2px rgb(10, 20, 30)']]);
+  await page.close();
+});

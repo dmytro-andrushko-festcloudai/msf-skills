@@ -306,6 +306,12 @@ function snapshot() {
   const texts = [];
   const images = [];
   const buttons = [];
+  // An outline is a border or an inner shadow without blur.
+  const outlineOf = (s) => {
+    if (parseFloat(s.borderTopWidth) > 0) return `${s.borderTopWidth} ${rgb(s.borderTopColor)}`;
+    const [, color, size] = s.boxShadow.match(/^(rgba?\([^)]*\)) 0px 0px 0px (\d+(?:\.\d+)?px) inset$/) ?? [];
+    return color && !clear(color) ? `${size} ${rgb(color)}` : null;
+  };
   const grids = [];
   for (const e of document.querySelectorAll('body *')) {
     if (e.matches('script, style, noscript, template') || e.closest('.gm-style, .leaflet-container, .mapboxgl-map') || !visible(e) || unseen(e)) continue;
@@ -328,8 +334,8 @@ function snapshot() {
     if (e.matches('img') || pictureOf(e)) {
       images.push({ src: e.currentSrc || e.src || s.backgroundImage.match(/url\("?(.*?)"?\)/)?.[1], alt: e.alt ?? '', ...rect, section, radius: s.borderTopLeftRadius, fit: e.matches('img') ? s.objectFit : s.backgroundSize, css: cssOf(e) });
     }
-    if (e.matches('button, [role=button], a') && (!clear(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0) && rect.height >= 24 && clean(e.textContent)) {
-      buttons.push({ text: clean(e.textContent).slice(0, 80), ...rect, section, radius: s.borderTopLeftRadius, border: parseFloat(s.borderTopWidth) > 0 ? `${s.borderTopWidth} ${rgb(s.borderTopColor)}` : null, background: clear(s.backgroundColor) ? null : rgb(s.backgroundColor), color: rgb(s.color), size: parseFloat(s.fontSize), weight: Number(s.fontWeight), css: cssOf(e) });
+    if (e.matches('button, [role=button], a') && (!clear(s.backgroundColor) || outlineOf(s)) && rect.height >= 24 && clean(e.textContent)) {
+      buttons.push({ text: clean(e.textContent).slice(0, 80), ...rect, section, radius: s.borderTopLeftRadius, border: outlineOf(s), background: clear(s.backgroundColor) ? null : rgb(s.backgroundColor), color: rgb(s.color), size: parseFloat(s.fontSize), weight: Number(s.fontWeight), css: cssOf(e) });
     }
     const cells = section >= 0 ? kids(e).map((c) => {
       const r = c.getBoundingClientRect();
