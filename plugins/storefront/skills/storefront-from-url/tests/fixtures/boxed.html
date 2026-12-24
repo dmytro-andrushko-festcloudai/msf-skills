@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Boxed shop</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { font: 16px/24px Verdana; background: #f7f7f7 }
+  header { position: fixed; top: 0; left: 0; right: 0; height: 84px; background: #f7f7f7; z-index: 5 }
+  .row { width: 90%; max-width: 1660px; margin: 0 auto; height: 84px; display: flex; align-items: center; gap: 24px }
+  .row nav { margin-left: auto; display: flex; gap: 24px }
+  main { padding-top: 84px }
+  .slide { display: none }
+  .slide.on { display: block }
+  .slide img { display: block; width: 100%; height: 480px }
+  .goods, .rooms { display: flex; gap: 16px; padding: 40px }
+  .goods a, .rooms a { flex: 1; height: 240px }
+  .panel { display: none }
+  .panel.on { display: block; height: 300px }
+  footer { padding: 40px }
+</style>
+<body>
+<header><div class="row"><img alt="Logo" width="200" height="80" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>"><nav><a href="/d">Delivery</a><a href="/a">About</a></nav><a href="/cart">Cart</a></div></header>
+<main>
+  <section><div>
+    <div class="slide on"><a href="/1"><img alt="one" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' id='a'/>"></a></div>
+    <div class="slide"><a href="/2"><img alt="two" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' id='b'/>"></a></div>
+    <div class="slide"><a href="/3"><img alt="three" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' id='c'/>"></a></div>
+  </div></section>
+  <section><h2>Best sellers</h2><div class="goods">
+    <a href="/p1">Coffee <span><span>520</span><sup>.00</sup> <small>грн.</small></span></a>
+    <a href="/p2">Tea <span><span>60</span><sup>.00</sup> <small>грн.</small></span></a>
+    <a href="/p3">Mug <span><span>300</span><sup>.00</sup> <small>грн.</small></span></a>
+  </div></section>
+  <section><h2>Rooms</h2><div class="rooms"><a href="/r1">North</a><a href="/r2">South</a><a href="/r3">West</a></div>
+    <div role="tabpanel" class="panel on">Long words about the first room</div><div role="tabpanel" class="panel">Other words</div></section>
+</main>
+<footer>© Boxed shop</footer>
+</body>
+</html>

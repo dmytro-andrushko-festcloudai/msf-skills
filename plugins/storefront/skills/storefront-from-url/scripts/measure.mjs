@@ -131,6 +131,14 @@ function snapshot() {
     return items.sort((a, b) => a.x - b.x);
   }
 
+  /** The innermost box around everything in the header. */
+  function rowOf(root) {
+    let row = root;
+    while (!ownText(row) && !row.matches('a, button, svg') && kids(row).length === 1) row = kids(row)[0];
+    const { x, width } = box((row.matches('a, button, img, svg') ? root : row).getBoundingClientRect());
+    return { x, width };
+  }
+
   const bar = headerElement?.getBoundingClientRect();
   const isSkipLink = (e) => {
     const links = e.querySelectorAll('a');
@@ -224,6 +232,29 @@ function snapshot() {
     return most;
   }
 
+  /** Slides that wait hidden for their turn have no size: they are known by the one shown among its equals. */
+  function waitingSlides(e) {
+    const r = e.getBoundingClientRect();
+    for (const holder of [e, ...e.querySelectorAll('*')]) {
+      const all = [...holder.children].filter((c) => !c.matches('script, style, noscript, template'));
+      const shown = all.filter(visible);
+      if (all.length < 2 || shown.length !== 1 || all.some((c) => c.tagName !== all[0].tagName || c.matches('[role=tabpanel]'))) continue;
+      const b = shown[0].getBoundingClientRect();
+      if (b.width < r.width * 0.9 || b.height < r.height * 0.6 || !all.every((c) => c.querySelector('img, video, h1, h2, h3') || pictureOf(c))) continue;
+      return all;
+    }
+    return [];
+  }
+  const slidePicturesOf = (slides) => slides.map((c) => {
+    const picture = c.matches('img') ? c : c.querySelector('img');
+    const painted = [c, ...c.querySelectorAll('*')].find(pictureOf);
+    return { src: picture ? picture.currentSrc || picture.src : painted ? getComputedStyle(painted).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] : '', alt: picture?.alt ?? '', href: (c.closest('a') ?? c.querySelector('a[href]'))?.href ?? '' };
+  }).filter((p) => p.src);
+
+  const PRICE = /(?:[$€£₴¥]\s?\d|\d[\d\s.,]*\s?(?:[$€£₴¥]|грн|uah|usd|eur|zł|pln|kč|руб))/i;
+  // The number, the cents and the currency may be separate elements.
+  const isPrice = (e) => clean(e.textContent).length < 30 && PRICE.test(clean(e.textContent));
+
   /** What there is in a section, for telling its kind. */
   function insideOf(e) {
     const all = [...e.querySelectorAll('*')].filter(visible);
@@ -240,7 +271,7 @@ function snapshot() {
       expanders: count('details, [aria-expanded][aria-controls], h2 [aria-expanded], h3 [aria-expanded], h4 [aria-expanded]'),
       fields: count('input:not([type=hidden], [type=search], [type=checkbox], [type=radio], [type=submit]), textarea, select'),
       emailOnly: count('input[type=email]') === 1 && count('input:not([type=hidden], [type=submit], [type=checkbox]), textarea, select') === 1,
-      prices: all.filter((c) => /(?:[$€£₴¥]\s?\d|\d[\d\s.,]*\s?(?:[$€£₴¥]|грн|uah|usd|eur|zł|pln|kč|руб))/i.test(ownText(c)) && ownText(c).length < 30).length,
+      prices: all.filter((c) => isPrice(c) && ![...c.children].some(isPrice)).length,
       numbers: all.filter((c) => /^[+~<>]?\d[\d\s.,]*\s?[+%kmкм]?$/i.test(ownText(c)) && parseFloat(getComputedStyle(c).fontSize) >= 32).length,
       frames: [...e.querySelectorAll('iframe')].filter(visible).map((f) => { try { return new URL(f.src).hostname; } catch { return ''; } }).filter(Boolean),
       map: count('.gm-style, .leaflet-container, .mapboxgl-map') > 0,
@@ -299,16 +330,17 @@ function snapshot() {
     height: innerHeight,
     pageHeight: document.documentElement.scrollHeight,
     overflow: document.documentElement.scrollWidth > view + 1,
-    header: headerElement ? { ...box(headerElement.getBoundingClientRect()), items: headerItems(headerElement) } : null,
+    header: headerElement ? { ...box(headerElement.getBoundingClientRect()), row: rowOf(headerElement), items: headerItems(headerElement) } : null,
     sections: sectionElements.map((e, index) => {
       const r = e.getBoundingClientRect();
       const [left, right] = contentOf(e);
       const inside = texts.filter((t) => t.section === index && t.x < view && t.x + t.width > 0);
       const largest = inside.reduce((best, t) => (!best || t.size > best.size + 1 ? t : best), null);
       const style = getComputedStyle(e);
+      const waiting = waitingSlides(e);
       return {
         title: (largest?.text ?? '').slice(0, 80), tag: e.tagName.toLowerCase(), y: round(r.top + scrollY), height: round(r.height),
-        ...backgroundOf(e), content: { x: round(left), width: round(right - left) }, css: cssOf(e), slides: slidesOf(e), inside: insideOf(e), padding: [round(parseFloat(style.paddingTop)), round(parseFloat(style.paddingBottom))],
+        ...backgroundOf(e), content: { x: round(left), width: round(right - left) }, css: cssOf(e), slides: Math.max(slidesOf(e), waiting.length), ...(waiting.length ? { slidePictures: slidePicturesOf(waiting) } : {}), inside: insideOf(e), padding: [round(parseFloat(style.paddingTop)), round(parseFloat(style.paddingBottom))],
       };
     }),
     texts, images, buttons, grids,
@@ -339,10 +371,15 @@ export function layoutOf(views, tall) {
   const usual = views[1440];
   const wide = views[2560];
   const left = [...(wide.header?.items ?? [])];
+  const row = usual.header?.row;
+  const wideRow = wide.header?.row;
+  // A row that grows up to a limit carries its parts along, so they are placed by the row and not by the screen.
+  const limited = Boolean(row && wideRow) && wideRow.width - row.width > NEAR && anchorOf(viewOf(usual, row), viewOf(wide, wideRow)) === 'center';
+  const inRow = (snapshot, item) => (limited ? { x: item.x - snapshot.header.row.x, width: item.width, view: snapshot.header.row.width } : viewOf(snapshot, item));
   const items = (usual.header?.items ?? []).map((item) => {
     const at = left.findIndex((other) => other.kind === item.kind && other.text === item.text);
     const pair = at < 0 ? undefined : left.splice(at, 1)[0];
-    return { ...item, anchor: pair ? anchorOf(viewOf(usual, item), viewOf(wide, pair)) : null };
+    return { ...item, anchor: pair ? anchorOf(inRow(usual, item), inRow(wide, pair)) : null };
   });
   // A section may be told apart by its title only; one without a pair is reported, not guessed.
   const pairs = (sections) => {
@@ -355,7 +392,7 @@ export function layoutOf(views, tall) {
   const wider = pairs(wide.sections);
   const taller = tall ? pairs(tall.sections) : [];
   return {
-    header: usual.header && { ...usual.header, items },
+    header: usual.header && { ...usual.header, ...(limited ? { maxWidth: wideRow.width } : {}), items },
     sections: usual.sections.map(({ inside, ...section }, index) => {
       const pair = wider[index];
       const anchor = pair ? anchorOf(viewOf(usual, section.content), viewOf(wide, pair.content)) : null;

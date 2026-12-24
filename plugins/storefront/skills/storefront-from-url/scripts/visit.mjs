@@ -78,7 +78,16 @@ async function headerStatesOf(page) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   const under = await mark.evaluate((e) => {
     const bar = e.getBoundingClientRect();
-    return [...document.querySelectorAll('main, section, main > *, main > * > *')].some((s) => !s.contains(e) && !e.contains(s) && s.getBoundingClientRect().top < bar.bottom - 8 && s.getBoundingClientRect().height > bar.height);
+    const page = getComputedStyle(document.body).backgroundColor;
+    // Only what is painted can be seen under the bar: a wrapper with room left for it is not.
+    const painted = (s) => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(s);
+      return s.matches('img, video, canvas') || backgroundImage !== 'none' || (backgroundColor !== page && !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor));
+    };
+    return [...document.querySelectorAll('body *')].some((s) => {
+      const r = s.getBoundingClientRect();
+      return r.top < bar.bottom - 8 && r.height > bar.height && r.width >= innerWidth * 0.6 && !s.contains(e) && !e.contains(s) && painted(s) && s.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    });
   });
   return { top, down, up, behaviour: { headerScroll: down.visible ? 'sticky' : up.visible ? 'autoHide' : 'static', overFirstSection: under } };
 }
