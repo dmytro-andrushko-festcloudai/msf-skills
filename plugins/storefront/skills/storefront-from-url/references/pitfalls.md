@@ -17,3 +17,14 @@
 | A link of the menu opens a window over the home page | The site has no page of its own for it | Make it an ordinary page: `popups[0]` holds its texts, `popup-1440.png` its look |
 | The reference scrolls sideways at 2560 px | It is broken there | Do not copy it; a centred limit is right |
 | Add to cart looks faded in the preview | The draft preview does not sell | Not a theme problem |
+| The phone screen scrolls sideways under a `Carousel` of pictures | It is as wide as its largest picture | `widthMode: "fixed"`, `width: "100%"`, `customCss: "min-width: 0;"` on the `Carousel` |
+| A column or a grid is only as wide as its words | `widthMode: "fill"` is not enough inside a section | `widthMode: "fixed"`, `width: "100%"` with the `maxWidth` |
+| "Visitors could not close this popup" on push | A `Modal` without `closeButton` and `closeOnBackdrop` needs a button that closes it | Every `Modal` gets one, a second window too (the answer "No" of an age check) |
+| A large heading is too big or too small on a tablet and a phone | The theme works out those sizes itself | State them in `customCss` with `@tablet` and `@mobile`, from `views[768]` and `views[390]` |
+| A long word of a heading in a card widens the phone page | An `h3` keeps its size | `@mobile { font-size: 32px; line-height: 36px; }` on it |
+| Lines of one `Text` run together | A new line in the text is not shown | A `Text` for each line |
+| A consent has its link a second time under it | `linkLabel` is not found in `label` as written | Take the `linkLabel` from the `label`, in the same grammatical form |
+
+## Script helpers
+
+`scripts/build.py` does these itself: `finish` (run by `put`) gives a `Grid` and a `Carousel` their width, refuses a carousel of products nested in two stacks and an id used twice; `column` is the fixed full-width column; `title` asks for the sizes of a tablet and a phone.

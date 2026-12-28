@@ -411,7 +411,7 @@ const viewOf = (snapshot, box) => ({ x: box.x, width: box.width, view: snapshot.
 /** The rules of a layout that one width cannot show, from the 1440 and 2560 px measurements. */
 export function layoutOf(views, tall) {
   const usual = views[1440];
-  const wide = views[2560];
+  const wide = views[2560] ?? usual;
   const left = [...(wide.header?.items ?? [])];
   const row = usual.header?.row;
   const wideRow = wide.header?.row;

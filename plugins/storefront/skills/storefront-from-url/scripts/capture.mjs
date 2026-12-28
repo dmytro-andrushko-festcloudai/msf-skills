@@ -4,8 +4,11 @@ import { join } from 'node:path';
 import { chromium } from '../../storefront-page-json/scripts/playwright.mjs';
 import { refusePrivate } from './address.mjs';
 import { fontKind } from './fonts.mjs';
+import { pool } from './pool.mjs';
 import { visit } from './visit.mjs';
 
+// Somebody's site is being read: not more than this many of its pages at a time.
+const PAGES_AT_ONCE = 3;
 const [out, ...urls] = process.argv.slice(2);
 if (!out || !urls.length) throw new Error('Usage: capture.mjs <out-dir> <url> [url ...]');
 for (const url of urls) await refusePrivate(url);
@@ -81,10 +84,11 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const fonts = new Map();
 const faces = new Map();
 const failed = [];
+let fontCount = 0;
 
 async function keepFont(response) {
   if (response.request().resourceType() !== 'font' || fonts.has(response.url())) return;
-  const name = `${fonts.size + 1}-${new URL(response.url()).pathname.split('/').pop()}`.slice(0, 80);
+  const name = `${++fontCount}-${new URL(response.url()).pathname.split('/').pop()}`.slice(0, 80);
   fonts.set(response.url(), name);
   const data = await response.body().catch(() => null);
   if (data && fontKind(data)) writeFileSync(join(out, 'fonts', name), data);
@@ -93,7 +97,8 @@ async function keepFont(response) {
 
 const shortly = (section) => `${section.title.slice(0, 40) || '(no title)'} [${section.kind} -> ${section.use}${section.missing.length ? `; not possible: ${section.missing.join(', ')}` : ''}]: ${section.fullScreen ? 'as tall as the screen' : `${section.height}px`}, ${section.anchor === 'center' ? `content up to ${section.maxWidth}px` : section.anchor ?? 'not matched'}`;
 
-for (const [index, url] of urls.entries()) {
+async function capture(url, index) {
+  const lines = [];
   const path = new URL(url).pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home';
   const dir = join(out, `${String(index + 1).padStart(2, '0')}-${path}`.slice(0, 60));
   let seen;
@@ -102,7 +107,7 @@ for (const [index, url] of urls.entries()) {
   } catch (error) {
     failed.push(url);
     console.error(`${url}: ${error.message.split('\n')[0]}`);
-    continue;
+    return lines;
   }
   mkdirSync(dir, { recursive: true });
   for (const [name, png] of Object.entries(seen.shots)) writeFileSync(join(dir, `${name}.png`), png);
@@ -118,12 +123,15 @@ for (const [index, url] of urls.entries()) {
   for (const face of data.faces) faces.set(JSON.stringify(face), face);
   writeFileSync(join(dir, 'page.json'), JSON.stringify({ ...data, layout, popups, headerStates, views }, null, 2));
 
-  console.log(`${dir}: ${data.text.length} texts, ${data.images.length} pictures, ${data.links.length} links`);
-  if (layout.header) console.log(`  header ${layout.header.height}px, ${headerStates.behaviour.headerScroll}${headerStates.behaviour.overFirstSection ? ', over the first section' : ''}: ${layout.header.items.map((i) => `${i.text || i.kind} ${i.anchor ?? '?'}`).join(', ')}`);
-  for (const section of layout.sections) console.log(`  ${shortly(section)}`);
-  for (const popup of popups) console.log(popup.kind === 'cookies' ? '  cookie notice: do not copy' : `  popup ${popup.views[1440].width}x${popup.views[1440].height}`);
-  for (const view of Object.values(views)) if (view.overflow) console.log(`  scrolls sideways at ${view.width}px`);
+  lines.push(`${dir}: ${data.text.length} texts, ${data.images.length} pictures, ${data.links.length} links`);
+  if (layout.header) lines.push(`  header ${layout.header.height}px, ${headerStates.behaviour.headerScroll}${headerStates.behaviour.overFirstSection ? ', over the first section' : ''}: ${layout.header.items.map((i) => `${i.text || i.kind} ${i.anchor ?? '?'}`).join(', ')}`);
+  for (const section of layout.sections) lines.push(`  ${shortly(section)}`);
+  for (const popup of popups) lines.push(popup.kind === 'cookies' ? '  cookie notice: do not copy' : `  popup ${popup.views[1440].width}x${popup.views[1440].height}`);
+  for (const view of Object.values(views)) if (view.overflow) lines.push(`  scrolls sideways at ${view.width}px`);
+  return lines;
 }
+
+for (const lines of await pool(urls, PAGES_AT_ONCE, capture)) for (const line of lines) console.log(line);
 writeFileSync(join(out, 'fonts.json'), JSON.stringify({ files: Object.fromEntries(fonts), faces: [...faces.values()] }, null, 2));
 console.log(`fonts: ${fonts.size} files`);
 await browser.close();

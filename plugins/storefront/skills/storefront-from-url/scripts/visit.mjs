@@ -97,7 +97,7 @@ async function headerStatesOf(page) {
  * @param extra runs on the open 1440 px page after everything is measured
  * @returns views by width, the layout rules they show, popups, header states and PNG shots by name
  */
-export async function visit(browser, url, { publicOnly = false, onResponse, extra } = {}) {
+export async function visit(browser, url, { publicOnly = false, onResponse, extra, widths = WIDTHS } = {}) {
   const views = {};
   const shots = {};
   const windows = {};
@@ -123,12 +123,13 @@ export async function visit(browser, url, { publicOnly = false, onResponse, extr
       await page.close();
     }
   };
-  await Promise.all([look(1440), Promise.all([look(390), look(768)]).then(() => look(2560))]);
+  const asked = (width) => (widths.includes(width) ? look(width) : null);
+  await Promise.all([look(1440), Promise.all([asked(390), asked(768)]).then(() => asked(2560))]);
 
   const popups = windows[1440].map(({ view, shot, ...popup }, index) => {
     if (popup.kind !== 'site') return popup;
     const same = {};
-    for (const width of WIDTHS) {
+    for (const width of widths) {
       const one = windows[width].filter((w) => w.kind === 'site')[windows[1440].slice(0, index).filter((w) => w.kind === 'site').length];
       if (!one) continue;
       same[width] = one.view;
@@ -136,6 +137,6 @@ export async function visit(browser, url, { publicOnly = false, onResponse, extr
     }
     return { ...popup, views: same };
   });
-  const ordered = Object.fromEntries(WIDTHS.map((width) => [width, views[width]]));
+  const ordered = Object.fromEntries(widths.map((width) => [width, views[width]]));
   return { views: ordered, layout: layoutOf(ordered, tall), popups, headerStates, shots, touched, extra: more };
 }

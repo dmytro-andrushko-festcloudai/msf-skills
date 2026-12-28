@@ -95,3 +95,10 @@ test('takes a font file by what is in it, not by its name', () => {
   assert.equal(fontKind(Buffer.from('<html>')), null);
   assert.equal(fontKind(Buffer.concat([Buffer.from('wOF2'), Buffer.alloc(6 * 1024 * 1024)])), null);
 });
+
+test('measures only the widths it is asked for', async () => {
+  const two = await visit(browser, FIXTURE, { widths: [390, 1440] });
+  assert.deepEqual(Object.keys(two.views), ['390', '1440']);
+  assert.deepEqual(Object.keys(two.shots).filter((name) => name.startsWith('page-')).sort(), ['page-1440', 'page-390']);
+  assert.ok(two.layout.sections.length);
+});
