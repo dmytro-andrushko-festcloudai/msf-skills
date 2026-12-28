@@ -147,6 +147,18 @@ def show(found, wanted):
         print('Nothing similar was found', file=sys.stderr)
 
 
+def category_lines(categories, products):
+    """The address of each category and the first of what is in it, to choose by the products and not by the name."""
+    lines = []
+    for category in categories:
+        names = [p['name'] for p in products if category['id'] in p.get('categoryIds', [])]
+        count = f"{len(names)} product{'' if len(names) == 1 else 's'}"
+        listed = ', '.join(names[:SHOWN]) + (', …' if len(names) > SHOWN else '')
+        line = f"/categories/{category['slug']}  {category['name']}  ({count})"
+        lines.append(f'{line}: {listed}' if names else line)
+    return lines
+
+
 def create(client, name, subdomain, workgroup, collection):
     if bool(workgroup) != bool(collection):
         sys.exit('A product collection needs both --workgroup and --collection')
@@ -202,6 +214,8 @@ def main():
     products = commands.add_parser('products')
     products.add_argument('site')
     products.add_argument('file', help='[{"title", "price", "compareAt"?, "description"?, "sku"?, "picture"?: path}]')
+    categories = commands.add_parser('categories')
+    categories.add_argument('site')
     page = commands.add_parser('page')
     page.add_argument('site')
     page.add_argument('slug')
@@ -257,6 +271,12 @@ def main():
             sys.exit('Pass --logo, --favicon or both')
         set_branding(client, store['id'], args.logo, args.favicon, args.alt)
         print('branding saved')
+    elif args.command == 'categories':
+        found = client.call('GET', api + '/categories')['categories']
+        for line in category_lines(found, client.call('GET', api + '/products')['products']):
+            print(line)
+        if not found:
+            print('The site has no categories', file=sys.stderr)
     elif args.command == 'contact':
         set_contact(client, store['id'], args.phone, args.email)
         print('contact saved')

@@ -27,6 +27,7 @@ Set `SF=<this skill>/scripts`. The storefront repository is where the dev server
 5. **Upload.** `python3 $SF/storefront.py upload <site> <file> [--kind logo] [--folder "Home page"]` prints `mediaId` and `src`.
 6. **Write the page.** Pull the current draft (`pull <site> <slug> page.json`), replace the content between the header and the footer, and `push <site> <slug> page.json`. The server validates every prop and names the wrong path: fix and push again. For anything large, generate the JSON with a small script so it can be re-run.
 7. **Look at it.** `node $SF/shot.mjs <site> <slug> <out-dir>` shoots the draft preview at 1440 and 390 px and lists elements wider than the phone screen. Open both pictures next to the design. Fix, push and shoot again until they match. A successful push only proves the JSON is valid, not that the page looks right.
-8. **Report** in the person's language: what was built, what changed for the whole site, what differs from the design and why, placeholders to fill, and that it is a draft.
+8. **Check the links.** `python3 $SF/links.py <site>` reads the drafts of every page and names each link that leads to a 404. The server accepts such a link on push and a screenshot does not show it. Fix every one, push and run it again. Addresses are in `references/blocks.md`, "Addresses".
+9. **Report** in the person's language: what was built, what changed for the whole site, what differs from the design and why, placeholders to fill, and that it is a draft.
 
 Read `references/pitfalls.md` before step 6. Every item there cost a round of fixes.

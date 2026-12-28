@@ -41,6 +41,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    - No file captured (installed locally, or blocked): choose the closest theme font and say so.
 4. **Choose the products, then create.** When the request does not say, ask with one question: a real collection or mock products. For a real one, ask them to type the name of the workgroup (there can be hundreds, so never list them all) and search with `python3 $SF/site.py workgroups "<what they typed>"`. It prints at most 5 similar names. An exact name, in any case, is taken; otherwise offer those and let the person pick or type again. Once the workgroup is settled, ask them to type the name of the collection and search it the same way: `python3 $SF/site.py collections "<workgroup>" "<what they typed>"`. When nothing similar is found, say so and ask for another name. These read the product service (OMS) through the dev server.
 
+   A real collection arrives **without photos**: every product gets a stock drawing. Say so in the question that offers the choice, before the site is created.
+
    `python3 $SF/site.py create "<Name>" <subdomain> --workgroup "<workgroup>" --collection "<collection>"` for a real collection, without the two options for mock products. It makes a shop site. Cart, checkout, order, products, product, category, terms and privacy pages come with it: do not build them.
 
    If listing or creating fails with "The product list is unavailable", try once more, then tell the person and ask again: wait, or mock products. Never switch to mock on your own. A failed create may still have made the site: check `storefront.py sites` before repeating it.
@@ -55,10 +57,12 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
    **What replaces what:** go through `layout.sections` in order and start from `kind` and `use`. They are worked out from the contents of the section, so check each against the screenshot, and trust the picture when they differ. Then settle every section before writing it:
 
-   1. What does it do for a visitor: sell, explain, answer, collect a contact, show the way? The replacement must do the same. Products are a live `ProductList`, never cards typed by hand; categories of a real collection are `CategoryTiles`; questions are an `Accordion` with an `AccordionItem` for each; a form is a `Form`.
+   1. What does it do for a visitor: sell, explain, answer, collect a contact, show the way? The replacement must do the same. Products are a live `ProductList`, never cards typed by hand; categories of a real collection are `CategoryTiles`, or, when the tiles of the reference have pictures of their own, linked `Stack`s ("Categories" below); questions are an `Accordion` with an `AccordionItem` for each; a form is a `Form`.
    2. Which blocks give its layout: `use`, corrected by the picture.
    3. Which looks have no field: put the ready `css` of the section, card, picture or button in `customCss`, and write more by `references/custom-css.md` of `storefront-page-json` (overlap, uneven columns, a hover, a badge). Do not give up a distinctive detail before looking there.
    4. What is in `missing` or still impossible: take the closest look, and list it in the report.
+
+   **Categories:** `python3 $SF/site.py categories <site>` prints the address of each category, how many products it has and the first of them. For every tile, button or banner of the reference that leads to a part of its catalog, open where it leads there, then take the category whose **products** match. The name is not enough: a category called like the tile may hold one gift set while the goods stand in another. A category with no or hardly any of the expected products goes in the report.
 
    **Product cards:** `views[<width>].grids[].card` and the screenshots show the card of the reference. Choose the layout of `cards.mjs` closest to it, then move, remove or add its blocks and set colours, corners, frame, padding and the shape of the photo (`references/blocks.md` of `storefront-page-json`, "Product card"). The same card goes on every list of the site, the ones on the products, product and category pages too: pull those pages, run `cards.mjs` with `*`, push. The search, sorting, category buttons, count and page buttons around the cards are elements of the list ("A list and its sample" there): add those the reference shows. A list with other products by nature (a small row in a side column) may have its own.
 
@@ -74,13 +78,14 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    3. Stop after 5 rounds, or sooner when only known limits are left or a round improved nothing. Never bend a page to raise the percent: products and texts are not changed for it.
 
    A page made from a window of the reference has no page to compare with: put `popup-1440.png` next to `node $PAGE/shot.mjs <site> <slug> out 390,768,1440,2560` and judge by eye. The popup of our own page is in the comparison.
-10. **Report** in the person's language: address of the site, pages, how much of each page matches in percent and what still differs with the reason in plain words ("no search in the header: we have no such block"), which pages were judged by eye, whether the logo and the favicon are set, what is approximated and why, where the products come from (which workgroup and collection and how many arrived, or every mocked one), every placeholder, and that nothing is published.
+10. **Check the links.** `python3 $PAGE/links.py <site>` after the last push; the report comes only when it finds none. `compare.mjs` measures looks and opens no link.
+11. **Report** in the person's language: address of the site, pages, how much of each page matches in percent and what still differs with the reason in plain words ("no search in the header: we have no such block"), which pages were judged by eye, whether the logo and the favicon are set, what is approximated and why, where the products come from (which workgroup and collection and how many arrived, or every mocked one; variants of one product show as one card, so compare with `productCount` of the collection and explain a difference), every placeholder, and that nothing is published.
 
 ## Known limits (report them, do not work around them)
 
 | Reference has | We have |
 | --- | --- |
-| Its own categories | The categories come with the products of a real collection, and `CategoryTiles` shows them with its one tile. Mock products have none and no API creates them: there the tiles are a `Grid` of linked `Stack`s that open `/products` |
+| Its own categories | The categories come with the products of a real collection, and `CategoryTiles` shows them with its one tile and their own pictures; for the pictures of the reference use a `Grid` of linked `Stack`s that open `/categories/<slug>`. Mock products have no categories and no API creates them: there the linked `Stack`s open `/products` |
 | A card with something we have no block for (rating, colour dots, amount stepper, second photo on hover) | A card is made of the product's name, photo, prices, description, article, stock, marks, cart and heart. Leave the rest out |
 | Search in the header | No such block |
 | Dots over a slider | Dots stand under it |

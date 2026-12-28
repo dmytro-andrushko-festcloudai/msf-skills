@@ -54,6 +54,20 @@ One of each kind. They stand before or after the card, directly or in a `Stack`,
 
 **A `ProductOption`** (`ProductVariants` of the product page) is the look of every option: `color`, `bgColor`, `borderColor`, `borderRadius`, `padding`, and for the chosen one `activeColor`, `activeBgColor`, `activeBorderColor`.
 
+## Addresses
+
+The `href` of a link to a page of the site. Take an address from this table and the site's own names; never build one from the name of a page or a category.
+
+| Leads to | Address |
+| --- | --- |
+| the home page | `/` |
+| an ordinary page | `/<slug>` |
+| all products, the cart, the checkout | `/products`, `/cart`, `/checkout` |
+| one category | `/categories/<slug>`; the `category` page is only its template, and `/category/...` answers 404 |
+| one product | `/products/<product id>` |
+
+`product`, `category`, `order` and `404` are pages without an address of their own. `CategoryTiles` and `ProductList` take the bare slug of a category, without `/categories/`. `python3 <this skill>/scripts/links.py <site>` checks all of them.
+
 ## Product card
 
 A `ProductList` draws every product with one card, the `ProductCard` in its `children`. A shop made by the dev server starts with the `classic` card.
