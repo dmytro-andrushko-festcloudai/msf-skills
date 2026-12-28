@@ -51,22 +51,22 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
    **Phone and email** of the footer are site settings too: `python3 $SF/site.py contact <site> --phone "+380..." --email "..."`, only those the reference shows for the company.
 7. **Products.** Skip this step for a real collection: its products are already there, and none are added by hand. For mock products: `python3 $SF/site.py products <site> products.json` (`title`, `price` number, `compareAt`, `sku`, `description`, `picture` path).
-8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, replace the content, lay out the header and footer, push.
+8. **Pages.** A shop template has `home`, `about`, `contact`, `faq`; add others with `python3 $SF/site.py page <site> <slug> <title>`. Generate the JSON with one script that can be re-run: pull, replace the content, lay out the header and footer, push. The header and footer are shared: lay them out on the first page, push it, and pull each other page only after that, or an older copy comes back.
 
    **What replaces what:** go through `layout.sections` in order and start from `kind` and `use`. They are worked out from the contents of the section, so check each against the screenshot, and trust the picture when they differ. Then settle every section before writing it:
 
-   1. What does it do for a visitor: sell, explain, answer, collect a contact, show the way? The replacement must do the same. Products are a live `ProductList`, never cards typed by hand; questions are an `Accordion`; a form is a `Form`.
+   1. What does it do for a visitor: sell, explain, answer, collect a contact, show the way? The replacement must do the same. Products are a live `ProductList`, never cards typed by hand; categories of a real collection are `CategoryTiles`; questions are an `Accordion` with an `AccordionItem` for each; a form is a `Form`.
    2. Which blocks give its layout: `use`, corrected by the picture.
    3. Which looks have no field: put the ready `css` of the section, card, picture or button in `customCss`, and write more by `references/custom-css.md` of `storefront-page-json` (overlap, uneven columns, a hover, a badge). Do not give up a distinctive detail before looking there.
    4. What is in `missing` or still impossible: take the closest look, and list it in the report.
 
-   **Product cards:** `views[<width>].grids[].card` and the screenshots show the card of the reference. Choose the layout of `cards.mjs` closest to it, then move, remove or add its blocks and set colours, corners, frame, padding and the shape of the photo (`references/blocks.md` of `storefront-page-json`, "Product card"). The same card goes on every list of the site, the ones on the products, product and category pages too: pull those pages, run `cards.mjs` with `*`, push. A list with other products by nature (a small row in a side column) may have its own.
+   **Product cards:** `views[<width>].grids[].card` and the screenshots show the card of the reference. Choose the layout of `cards.mjs` closest to it, then move, remove or add its blocks and set colours, corners, frame, padding and the shape of the photo (`references/blocks.md` of `storefront-page-json`, "Product card"). The same card goes on every list of the site, the ones on the products, product and category pages too: pull those pages, run `cards.mjs` with `*`, push. The search, sorting, category buttons, count and page buttons around the cards are elements of the list ("A list and its sample" there): add those the reference shows. A list with other products by nature (a small row in a side column) may have its own.
 
    **Sections:** take each number from `layout` and `views[1440]`, not from a guess. `maxWidth` goes on the content column with `margin: "0 auto"`; a section with `anchor: "stretch"` gets none. `fullScreen` is `minHeight: "100svh"`, any other height comes from its padding and content. Columns, sizes and text of a tablet and a phone come from `views[768]` and `views[390]` and go in `adaptive`.
 
    **Popups:** a window with `kind: "site"` becomes a `Modal` with `openAtStart`, its width, corners, background, `backdrop`, `blur` and `closeButton` as measured, and its picture. See the popup pattern in `references/blocks.md`. Say in the report that it opens on every visit and that it does not check anyone's age.
 
-   **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From `layout.header` and the screenshots choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles), and the header settings: over the first picture with light text, or plain and sticky. Put the menus in `nav`, the social links in `footer.social`, and the space, padding, colour and text style of the reference's menu links in `menus`.
+   **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From `layout.header` and the screenshots choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles; for its own picture upload it and put an `Image` with `counter: "cart"` in place of the icon), and the header settings: over the first picture with light text, or plain and sticky. Put the menus in `nav`, the social links in `footer.social`, and the space, padding, colour and text style of the reference's menu links in `menus`.
 9. **Compare.** For every page: `node $SF/compare.mjs ref/01-home <site> <slug> cmp/<slug>`. It measures our preview the way the reference was measured, prints what differs at each width, the most visible first, and writes the whole list to `diff.json` and pictures side by side to `side-page-<width>.png`.
 
    1. Read the list and open the side pictures at all four widths. The list finds what the eye misses; the eye finds what is not measured (a crop, an icon, an order).
@@ -80,14 +80,13 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
 | Reference has | We have |
 | --- | --- |
-| Its own categories | No API creates categories or puts own products in them. Tiles are a `Grid` of linked `Stack`s that open `/products` |
+| Its own categories | The categories come with the products of a real collection, and `CategoryTiles` shows them with its one tile. Mock products have none and no API creates them: there the tiles are a `Grid` of linked `Stack`s that open `/products` |
 | A card with something we have no block for (rating, colour dots, amount stepper, second photo on hover) | A card is made of the product's name, photo, prices, description, article, stock, marks, cart and heart. Leave the rest out |
 | Search in the header | No such block |
 | Dots over a slider | Dots stand under it |
 | Product cards wider than 280px in a grid | The theme limits a card of a grid to 280px, and no field changes it; a carousel has no such limit |
 | Its own way of writing a price (small kopiykas, "грн.") | The shop writes every price one way, for example `520,00 ₴` |
-| Its own cart picture | Four icons: `cart`, `bag`, `basket`, `tote`. Take the closest |
-| A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside, not a second menu |
+| A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside; a header has at most two menus of 12 items together, one level of submenus |
 | Social networks without an icon (other than Instagram, TikTok, Facebook, LinkedIn) | An `Image` of their icon with an `alt` and a link |
 | Weight, case, spacing and phone sizes per style | The theme holds font, size and line per variant and works out the phone sizes; the rest is `customCss` on a `Text`. Shop blocks keep theirs |
 | A window that opens once per visitor | `openAtStart` opens on every visit |

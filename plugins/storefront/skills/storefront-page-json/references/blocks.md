@@ -1,6 +1,6 @@
 # Blocks
 
-The schema is the authority: `poc/packages/block-schema/src/` (`primitives.ts`, `sections.ts`, `layout-blocks.ts`, `shop-blocks.ts`, `site-elements.ts`, `zone-templates.ts`, `site-nav.ts`, `form-blocks.ts`). Read it for any prop not listed here.
+The schema is the authority: `poc/packages/block-schema/src/` (`primitives.ts`, `sections.ts`, `layout-blocks.ts`, `shop-blocks.ts`, `site-elements.ts`, `list-control.ts`, `category-tile.ts`, `product-blocks.ts`, `zone-templates.ts`, `form-blocks.ts`; what may stand in what is in the `*-rules.ts` files). Read it for any prop not listed here.
 
 ## Sections
 
@@ -17,18 +17,46 @@ The ready sections of the editor (`SECTION_PRESETS` in `sections.ts`) are only s
 | `Text` | `text`, `variant` (`h1`, `h2`, `h3`, `body`, ...), `align` (`start`, `center`, `end`), `customCss` |
 | `Button` | `text`, `variant` (`primary`, `secondary`, `outline`), `size` (`sm`, `md`, `lg`), `onClick` |
 | `Link` | `text`, `onClick`, `variant` and `weight` as in `Text`. Without a `variant` it is drawn in the browser's serif font |
-| `Image` | `src`, `mediaId`, `alt`, `fit`, `aspectRatio`, `widthMode`, `width`, `heightMode`, `height` |
-| `Accordion` | `items: [{ question, answer }]`, `allowMultiple` |
-| `ProductList` | `children` (its card, below), `source` (`newest`), `category`, `layout` (`carousel`), `loop`, `columns`, `pageSize`, `chips`, `search`, `sort`, `pagination`, `loadMore`, `showSummary` |
+| `Image` | `src`, `mediaId`, `alt`, `fit`, `aspectRatio`, `widthMode`, `width`, `heightMode`, `height`, `source` (`site.logo` is the logo from Branding) |
+| `Icon` | `icon` (a closed list, `icons.ts`), `iconSize`, `color`, `ariaLabel`, `onClick`, `counter: "cart"` with a link to `/cart` shows the number of items |
+| `Accordion` | `children` (1 to 30 `AccordionItem`), `allowMultiple` |
+| `AccordionItem` | `text` (the question), `children` (the answer: any blocks but another accordion, never empty), `openAtStart`, `color`, `variant`, `weight` |
+| `ProductList` | `children` (its card and elements, below), `source` (`all`, `newest`, `recent`), `category` (`all`, `current` on the category page, or the address of a category), `layout` (`grid`, `carousel`), `loop`, `columns`, `gap`, `pageSize`, `emptyText` |
+| `CategoryTiles` | `categories` (addresses of categories; empty takes the first ones), `columns`, `children` (one `CategoryTile`, below) |
 | `Modal` | `label`, `widthMode: "fixed"` with `width`, `padding`, `bgColor`, `borderRadius`, `backdrop` (colour over the page), `blur`, `closeButton`, `closeOnBackdrop`, `openAtStart` (one per page). Without `closeButton` and `closeOnBackdrop` a button inside must close it: `onClick: { kind: "invoke", target: "<modal id>", method: "close" }` |
-| `SiteLogo` | `logoHeight` (16 to 96); the picture comes from Branding |
-| `NavMenu` | `menu` (`main`, `footer`, `legal`), `part` (`all`, `first`, `second`), `display` (`row`, `columns`), `collapse` (`tablet`, `laptop`), `align` (`start`, `center`), `gap` (space between links), `children` (one `MenuLink`) |
-| `MenuLink` | the look of every link of its menu: `padding`, `color`, `bgColor`, `borderColor`, `borderRadius`, `variant` and `weight` as in `Text`, `customCss`; only inside `NavMenu`, one per menu |
-| `CartLink` | `icon` (`cart`, `bag`, `basket`, `tote`); header only |
+
+## A list and its sample
+
+`ProductList`, `CategoryTiles` and `ProductVariants` hold **one** sample in `children` (`ProductCard`, `CategoryTile`, `ProductOption`), and the site draws it for every record. Never write a card for each product or category. Without a sample the block has a plain look that only the theme styles.
+
+**Around the card of a `ProductList`** stand its elements, each a `ListControl` with a `kind`:
+
+| `kind` | What a visitor gets |
+| --- | --- |
+| `search` | a search field, its hint is `placeholder` |
+| `sort` | sorting |
+| `categories` | buttons that open the category pages |
+| `count` | "Showing N of M" |
+| `pages` or `more` | page buttons or a "Show more" button: one of the two, only in a `grid` |
+
+One of each kind. They stand before or after the card, directly or in a `Stack`, with `Text` and `Divider` allowed too, up to 20 blocks without the card. The card itself is a direct child of the list. An element of the reference that is not here is not shown to visitors, so add each one it has:
+
+```json
+{ "type": "ProductList", "props": { "id": "all", "source": "all", "children": [
+  { "type": "ListControl", "props": { "id": "all-search", "kind": "search", "widthMode": "fill" } },
+  { "type": "ProductCard", "props": { "id": "all-card", "children": [
+    { "type": "Text", "props": { "id": "all-name", "text": "Product name", "source": "product.name" } } ] } },
+  { "type": "ListControl", "props": { "id": "all-pages", "kind": "pages" } }
+] } }
+```
+
+**A `CategoryTile`** holds up to 12 of `Image`, `Text`, `Stack` and `Divider`: `Image` with `source: "category.image"`, `Text` with `source: "category.name"` (required) or `category.count`. The whole tile is the link, so nothing inside has an `onClick`.
+
+**A `ProductOption`** (`ProductVariants` of the product page) is the look of every option: `color`, `bgColor`, `borderColor`, `borderRadius`, `padding`, and for the chosen one `activeColor`, `activeBgColor`, `activeBorderColor`.
 
 ## Product card
 
-A `ProductList` draws every product with one card: the only block in its `children`, a `ProductCard`. A list without it keeps an older card that only the theme styles. A shop made by the dev server starts with the `classic` card.
+A `ProductList` draws every product with one card, the `ProductCard` in its `children`. A shop made by the dev server starts with the `classic` card.
 
 Start from a ready layout, then change its blocks:
 
@@ -36,7 +64,7 @@ Start from a ready layout, then change its blocks:
 $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/cards.mjs page.json cards.json
 ```
 
-`cards.json` names lists by their id, or `*` for every list of the page: `{ "home-new-products": { "template": "compact" }, "*": { "template": "classic", "addToCart": "Додати в кошик" } }`. It replaces the card a list had and says so.
+`cards.json` names lists by their id, or `*` for every list of the page: `{ "home-new-products": { "template": "compact" }, "*": { "template": "classic", "addToCart": "Додати в кошик" } }`. It replaces the card a list had and says so; the search, sorting and page buttons stay.
 
 | Layout | What it is |
 | --- | --- |
@@ -62,7 +90,17 @@ A card holds up to 20 of `Stack`, `Image`, `Text`, `Badge`, `Icon`, `Button` and
 
 ## Header and footer
 
-They are ordinary blocks inside the `site-header` and `site-footer` containers. `SiteLogo`, `NavMenu` and `CartLink` are accepted only there, and a header has one menu (two halves `first` and `second` count as one). There is no `SiteHeader` or `SiteFooter` block.
+They are ordinary blocks inside the `site-header` and `site-footer` containers:
+
+| Part | Block |
+| --- | --- |
+| logo | `Image` with `source: "site.logo"`, `alt: ""`, a fixed `height` and a link to `/`; the picture comes from Branding |
+| menu of the header | `Menu` (`gap`, `collapse`: `tablet` or `laptop`) with `Link` and `Submenu` in `children`; only in the header, at most two, 12 items together |
+| item that opens a list | `Submenu` (`text`, `color`, `variant`, `weight`) with 1 to 8 `Link` in `children`. It has no address of its own: a page of the group goes first among its links |
+| links of the footer | a `Stack` with `Link` blocks, the heading of a column is a `Text`. There is no `Menu` in a footer |
+| cart | `Icon` with `counter: "cart"` and a link to `/cart`, or an `Image` with the same two for the reference's own picture |
+
+A name of a menu item has up to 40 characters, and an item can only open a page or an address.
 
 ### Laying them out
 
@@ -79,7 +117,9 @@ $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.j
   "footer": { "template": "columns", "about": "...", "copyright": "© 2026 Brand", "contacts": true,
     "social": [{ "icon": "instagram", "href": "https://instagram.com/name" }],
     "menus": { "footer": { "gap": "24px", "link": { "padding": "4px 0" } } } },
-  "nav": { "main": [{ "label": "Shop", "href": "/products" }] }
+  "nav": {
+    "main": [{ "label": "Shop", "children": [{ "label": "All", "href": "/products" }, { "label": "New", "href": "/new" }] }, { "label": "About", "href": "/about" }],
+    "footer": [{ "label": "Help", "children": [{ "label": "Questions", "href": "/faq" }] }], "legal": [{ "label": "Terms", "href": "/terms" }] }
 }
 ```
 
@@ -91,6 +131,8 @@ $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.j
 | `centeredNav` | like `classic` with the menu centred on the page |
 
 Footer templates: `wide` (logo, menu row, contacts side by side), `columns` (menu in columns), `simple` (everything centred). Leave out `cartIcon` for no cart and `button` for no button.
+
+`nav` holds the words and addresses: `main` for the header, `footer` and `legal` for the footer. The script turns them into blocks, an item with `children` into a `Submenu` in the header and into a column with a heading in the footer. Name the template of a zone together with its links. Left out, the links already there stay, also when the template changes.
 
 `row` sets the bar inside the header: `maxWidth` (it then stands in the middle), `padding`, `gap`, `minHeight`. Padding is for the desktop only; smaller screens keep the room for their menu button. Leave `maxWidth` out when the languages or the cart stand at the edges of the screen, because it would pull them in too.
 
@@ -109,18 +151,9 @@ A footer takes `row` too: `maxWidth` limits all its rows and the line between th
 
 **Social links** are ordinary `Icon` blocks (or `Image` blocks for the reference's own pictures) with an `onClick` link, in the `Stack` `site-footer-social`. `footer.social` of `zones.mjs` writes the icons (`instagram`, `tiktok`, `facebook`, `linkedin`, `mail`, `phone`); for another network upload its picture and pass an `Image` block with an `alt`. A linked icon needs `ariaLabel`, a linked picture `alt`. Left out, the blocks already there stay.
 
-**The look of the menu links** goes in `menus` of the zone: `main` for the header, `footer` and `legal` for the footer, each `{ "gap": "24px", "link": { ...MenuLink fields } }`. Left out, the look already there stays.
+**The look of the menu links** goes in `menus` of the zone: `main` for the header, `footer` and `legal` for the footer, each `{ "gap": "24px", "link": { ... } }`. `link` takes `color`, `variant`, `weight`, `padding`, `margin`, `bgColor`, `borderColor`, `borderRadius` and `customCss`, and goes on every link of the menu; a `Submenu` takes the first three. Left out, the look already there stays. One link can look different: change its block after `zones.mjs`.
 
-The menus belong to the site, not to a block:
-
-```json
-"root": { "props": { "siteNav": {
-  "main": [{ "label": "Shop", "href": "/catalog", "children": [{ "label": "New", "href": "/new" }] }],
-  "footer": [], "legal": []
-} } }
-```
-
-An address is a page of the site or `https://`. Start from the blocks `pull` returns and change only what the design needs.
+An address in a header or footer is a page of the site or `https://`. Start from the blocks `pull` returns and change only what the design needs.
 
 ## Patterns
 

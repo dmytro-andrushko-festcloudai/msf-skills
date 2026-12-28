@@ -59,6 +59,23 @@ class Cards(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('hit-list: its card was replaced', done.stderr)
 
+    def test_keeps_the_elements_around_the_card(self):
+        page = self.page()
+        around = [node('ListControl', 'find', kind='search'), node('ProductCard', 'old', children=[node('Text', 'old-name', text='Name', source='product.name')]), node('ListControl', 'pages', kind='pages')]
+        page['content'][1]['props']['children'] = around
+        done, page = self.run_cards(page, {'new-list': {'template': 'minimal'}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([c['type'] for c in self.cards(page)['new-list']], ['ListControl', 'ProductCard', 'ListControl'])
+        self.assertIn('new-list: its card was replaced', done.stderr)
+
+    def test_puts_a_first_card_above_the_page_buttons(self):
+        page = self.page()
+        page['content'][1]['props']['children'] = [node('ListControl', 'find', kind='search'), node('Stack', 'end', children=[node('ListControl', 'more', kind='more')])]
+        done, page = self.run_cards(page, {'new-list': {'template': 'minimal'}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([c['type'] for c in self.cards(page)['new-list']], ['ListControl', 'ProductCard', 'Stack'])
+        self.assertNotIn('replaced', done.stderr)
+
     def test_refuses_and_leaves_the_page_alone(self):
         for spec, message in (
             ({'nowhere': {'template': 'compact'}}, 'nowhere'),

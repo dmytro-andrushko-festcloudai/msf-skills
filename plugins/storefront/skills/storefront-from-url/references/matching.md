@@ -4,7 +4,7 @@
 
 | Difference | Fix |
 | --- | --- |
-| header: a link or the logo `from the left` | `row.maxWidth` and `row.padding` in `zones.json`; a wrong side of the logo means another template. All links off by a growing step is the fixed gap of the menu: a known limit |
+| header: a link or the logo `from the left` | `row.maxWidth` and `row.padding` in `zones.json`; a wrong side of the logo means another template. All links off by a growing step is the space between them: `menus.main.gap` |
 | header: links missing at 768 | Below 1024px our menu is a menu button: a known limit |
 | header: `when scrolling`, `over the first section` | `headerScroll`, `headerOverlay` in `settings` |
 | `content from the left`, `width of the content` | `maxWidth` with `margin: "0 auto"` on the content column, `padding` of the section |
@@ -20,6 +20,6 @@
 | `text ... nothing -> there` | Remove it, or say why it stays |
 | `section ... there -> missing` | Build it, or name the block we lack |
 | `window` | The fields of the `Modal` |
-| footer texts and links | `customCss` on the `NavMenu` or `Text` inside `site-footer`; its blocks can be moved and new ones added after `zones.mjs` |
+| footer texts and links | The fields or `customCss` of the `Link` and `Text` blocks inside `site-footer`, all links at once by `menus.footer.link`; its blocks can be moved and new ones added after `zones.mjs` |
 
 A difference at 768 only usually means `adaptive.tablet` was never set: compare that width before the phone.
