@@ -5,6 +5,7 @@ import { chromium } from '../../storefront-page-json/scripts/playwright.mjs';
 import { refusePrivate } from './address.mjs';
 import { fontKind } from './fonts.mjs';
 import { pool } from './pool.mjs';
+import { statesOf } from './states.mjs';
 import { visit } from './visit.mjs';
 
 // Somebody's site is being read: not more than this many of its pages at a time.
@@ -109,7 +110,13 @@ async function capture(url, index) {
     console.error(`${url}: ${error.message.split('\n')[0]}`);
     return lines;
   }
+  // Looked at apart from the measuring: a filled cart would change what is measured.
+  const { shots: stateShots, ...states } = await statesOf(browser, url).catch((error) => {
+    console.error(`${url}: the cart and the pointer were not looked at: ${error.message.split('\n')[0]}`);
+    return { shots: {} };
+  });
   mkdirSync(dir, { recursive: true });
+  Object.assign(seen.shots, stateShots);
   for (const [name, png] of Object.entries(seen.shots)) writeFileSync(join(dir, `${name}.png`), png);
   const { extra: data, views, layout, popups, headerStates } = seen;
   // The same text on the smaller screens tells its sizes there.
@@ -121,11 +128,14 @@ async function capture(url, index) {
     }
   }
   for (const face of data.faces) faces.set(JSON.stringify(face), face);
-  writeFileSync(join(dir, 'page.json'), JSON.stringify({ ...data, layout, popups, headerStates, views }, null, 2));
+  writeFileSync(join(dir, 'page.json'), JSON.stringify({ ...data, layout, popups, headerStates, states, views }, null, 2));
 
   lines.push(`${dir}: ${data.text.length} texts, ${data.images.length} pictures, ${data.links.length} links`);
   if (layout.header) lines.push(`  header ${layout.header.height}px, ${headerStates.behaviour.headerScroll}${headerStates.behaviour.overFirstSection ? ', over the first section' : ''}: ${layout.header.items.map((i) => `${i.text || i.kind} ${i.anchor ?? '?'}`).join(', ')}`);
   for (const section of layout.sections) lines.push(`  ${shortly(section)}`);
+  if (states.cart) lines.push(states.cart.badge ? `  cart with a product: the number ${states.cart.badge.width}px, ${Math.round(states.cart.badge.outside * 100)}% of it outside the icon (cart-filled.png)` : '  no number appeared on the cart');
+  for (const [name, changes] of Object.entries(states.hover ?? {})) if (Object.keys(changes).length) lines.push(`  under the pointer, ${name}: ${Object.entries(changes).map(([p, v]) => `${p}: ${v}`).join('; ')}`);
+  for (const picture of states.pictures ?? []) lines.push(`  picture ${picture.file}.png: ${picture.width}x${picture.height}${picture.coloured ? ', in colour' : ''}${picture.href ? `, opens ${picture.href}` : ''}`);
   for (const popup of popups) lines.push(popup.kind === 'cookies' ? '  cookie notice: do not copy' : `  popup ${popup.views[1440].width}x${popup.views[1440].height}`);
   for (const view of Object.values(views)) if (view.overflow) lines.push(`  scrolls sideways at ${view.width}px`);
   return lines;

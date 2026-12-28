@@ -6,6 +6,7 @@ import { previewUrl } from '../../storefront-page-json/scripts/preview.mjs';
 import { compareArgs } from './compare-args.mjs';
 import { differences } from './differences.mjs';
 import { pool } from './pool.mjs';
+import { OUR_CART, statesDiffer, statesOf } from './states.mjs';
 import { visit } from './visit.mjs';
 
 const SHOWN = 15;
@@ -22,6 +23,18 @@ async function compare({ from, slug, url, out }) {
   const reference = JSON.parse(readFileSync(join(from, 'page.json'), 'utf8'));
   const ours = await visit(browser, url, { widths });
   const result = differences(reference, ours);
+  if (reference.states && result.byWidth[1440]) {
+    const { shots, ...states } = await statesOf(browser, url, { stored: OUR_CART });
+    Object.assign(ours.shots, shots);
+    for (const { same, ...found } of statesDiffer(reference.states, states)) {
+      result.checks += 1;
+      result.byWidth[1440].checks += 1;
+      if (same) continue;
+      result.byWidth[1440].wrong += 1;
+      // A person sees these at once, so they are listed before the measurements.
+      result.list.unshift({ width: 1440, ...found, weight: 100 });
+    }
+  }
 
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'diff.json'), JSON.stringify(result, null, 2));
@@ -33,7 +46,7 @@ async function compare({ from, slug, url, out }) {
     } catch {
       return;
     }
-    const wide = Math.min(700, Number(name.split('-')[1]));
+    const wide = Math.min(700, Number(name.split('-')[1]) || original.readUInt32BE(16));
     const page = await browser.newPage({ viewport: { width: wide * 2 + 30, height: 600 } });
     await page.setContent(`<body style="margin:0;background:#888;display:flex;gap:30px;align-items:flex-start;font:18px sans-serif">${[['Original', original], ['Ours', png]].map(([title, shot]) => `<div><div style="background:#fff;padding:6px">${title}</div><img width="${wide}" src="${inline(shot)}"></div>`).join('')}`, { waitUntil: 'load' });
     await page.screenshot({ path: join(out, `side-${name}.png`), fullPage: true });

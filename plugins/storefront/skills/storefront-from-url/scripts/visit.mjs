@@ -1,4 +1,4 @@
-// Looks at one page of the reference at four widths. It only scrolls: nothing is pressed, typed or sent.
+// Looks at one page of the reference at four widths. It only scrolls: nothing is pressed, typed or sent (the cart is looked at apart, in states.mjs).
 import { isPrivate, refusePrivate } from './address.mjs';
 import { layoutOf, measure } from './measure.mjs';
 import { takeWindows } from './popups.mjs';

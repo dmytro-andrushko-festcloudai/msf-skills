@@ -58,6 +58,13 @@ def image(id_, media, alt='', **props):
     return block('Image', id_, src=media['src'], mediaId=media['mediaId'], alt=alt, **props)
 
 
+def picture_link(id_, media, href, alt, width, height, **props):
+    """A small picture of the header or the footer that opens an address: a social network, a partner, a search sign."""
+    click = {'kind': 'link', 'href': href, **({'newTab': True} if href.startswith('http') else {})}
+    return block('Image', id_, src=media['src'], mediaId=media['mediaId'], alt=alt, fit='contain', widthMode='fixed', width=f'{width}px',
+                 heightMode='fixed', height=f'{height}px', onClick=click, **props)
+
+
 def link(href):
     return {'kind': 'link', 'href': href}
 
@@ -118,6 +125,15 @@ def put(client, site_id, slug, body, title=None):
     data['content'] = [zones[z] for z in ZONES[:1] if z in zones] + finish(body) + [zones[z] for z in ZONES[1:] if z in zones]
     if title:
         data['root']['props']['title'] = title
+    return client.call('PUT', f'/api/stores/{site_id}/pages/{slug}?locale={storefront.LOCALE}', {'data': data, 'source': 'editor'})
+
+
+def edit_zones(client, site_id, change, slug='home'):
+    """Calls change(header, footer) with the props of the shared zones, to rearrange their children, and saves the draft."""
+    data = pull(client, site_id, slug)
+    zones = {n['props']['id']: n for n in data['content'] if n['props']['id'] in ZONES}
+    change(*(zones[z]['props'] for z in ZONES))
+    finish(list(zones.values()))
     return client.call('PUT', f'/api/stores/{site_id}/pages/{slug}?locale={storefront.LOCALE}', {'data': data, 'source': 'editor'})
 
 

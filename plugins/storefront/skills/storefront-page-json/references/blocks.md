@@ -118,7 +118,7 @@ A name of a menu item has up to 40 characters, and an item can only open a page 
 
 ### Laying them out
 
-Do not write a header or footer by hand: take a template, the same ones as "Change layout" in the editor. `scripts/zones.mjs` writes them into a pulled page and refuses a value the schema does not know:
+Start from a template, the same ones as "Change layout" in the editor, then rearrange its blocks until they stand as in the design ("Own arrangement" below). A template gives the working parts: the menu with its button on a phone, the logo, the cart. `scripts/zones.mjs` writes it into a pulled page and refuses a value the schema does not know:
 
 ```bash
 $STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.json zones.json
@@ -163,11 +163,52 @@ A footer takes `row` too: `maxWidth` limits all its rows and the line between th
 
 `bgColor` is also accepted there. The script replaces the whole zone and lists on stderr any block it had that no template has a place for.
 
-**Social links** are ordinary `Icon` blocks (or `Image` blocks for the reference's own pictures) with an `onClick` link, in the `Stack` `site-footer-social`. `footer.social` of `zones.mjs` writes the icons (`instagram`, `tiktok`, `facebook`, `linkedin`, `mail`, `phone`); for another network upload its picture and pass an `Image` block with an `alt`. A linked icon needs `ariaLabel`, a linked picture `alt`. Left out, the blocks already there stay.
+**Social links** of `footer.social` are written as `Icon` blocks of one colour (`instagram`, `tiktok`, `facebook`, `linkedin`, `mail`, `phone`). That is right only when the design has plain icons too: see "Icons and pictures" below. Left out, the blocks already there stay.
 
 **The look of the menu links** goes in `menus` of the zone: `main` for the header, `footer` and `legal` for the footer, each `{ "gap": "24px", "link": { ... } }`. `link` takes `color`, `variant`, `weight`, `padding`, `margin`, `bgColor`, `borderColor`, `borderRadius` and `customCss`, and goes on every link of the menu; a `Submenu` takes the first three. Left out, the look already there stays. One link can look different: change its block after `zones.mjs`.
 
-An address in a header or footer is a page of the site or `https://`. Start from the blocks `pull` returns and change only what the design needs.
+An address in a header or footer is a page of the site or `https://`.
+
+### Own arrangement
+
+Inside `site-header` and `site-footer` stand ordinary blocks, so any arrangement of rows and columns can be made. The templates are not a limit.
+
+1. **Read the design as rows, then columns.** For each zone write down: how many rows (a thin bar with a phone above the menu, a line of small print below), what stands in each column from left to right, how the columns are aligned, what is between them (a line, a background).
+2. **Lay out the closest template** with `zones.mjs`, for its menu, logo and cart.
+3. **Rearrange `children`** in your script: a `Stack` with `direction: "row"` for a row, a `Stack` for each column. Move the blocks of the template with their ids and settings, add what is missing (`Text`, `Link`, `Image`, `Icon`, `Button`, `Divider`), remove what the design does not have.
+4. **Set the small screens** in `adaptive` or `@tablet`/`@mobile`: columns go under each other, and their alignment often changes to the centre.
+
+Run `zones.mjs` before the rearranging, never after: it writes the whole zone again and drops what no template knows.
+
+| In the design | How |
+| --- | --- |
+| Menu at the right, beside the cart | Move `site-header-menu` into the group `site-header-actions`, before the cart |
+| Two rows in the header | A second row `Stack` in `site-header`, above or below `site-header-row` |
+| Links on both sides of the logo | Two `Menu` blocks (the `split` template) |
+| Phone, opening hours or a note in the header | `Text`; the phone is a `Text` with `source: "site.phone"`, which is a link by itself (`text-decoration: none;` when the design has no line) |
+| Columns of the same width with the middle one exactly in the centre | The same fixed `width` on the outer columns and `justify-content: space-between` on the row |
+| A heading over a column | A bold `Text` first in its `Stack` |
+| A line above a zone or between rows | `border-top` or `border-bottom` in `customCss` of the row, or a `Divider` |
+| A search sign | A picture that opens `/products`, where the list has a search field; `alt` says so. A search field itself works only in a product list |
+
+What the schema refuses there: `Menu` outside the header, more than two menus or 12 items, `Form` in the header (a footer may have one, for a subscription), and in both `Carousel`, `ProductList`, `CategoryTiles`, `List`, `Modal`, `Iframe`; `overflow` and `position` on the rows of the header. Up to 120 blocks in a zone. Keep the ids `site-header` and `site-footer`, the cart with `counter: "cart"`, and the links to the terms and the privacy policy of a shop even when the design has none.
+
+### Icons and pictures
+
+Decide for every sign on its own, the social networks, the cart, a phone, a place mark, a payment logo:
+
+| The sign in the design | Block |
+| --- | --- |
+| Plain, of one colour, and its shape is in the list of `icons.ts` | `Icon` with `icon`, `iconSize`, `color` |
+| The same in a circle or a square | `Icon` with `bgColor`, `borderRadius` and `padding` |
+| In colour (Instagram's gradient, Facebook's blue), drawn in its own way, or not in the list | `Image` of the uploaded picture, both sizes fixed as in the design |
+| The cart drawn in its own way | `Image` with `counter: "cart"` and a link to `/cart` |
+
+- Never replace a coloured sign with a plain icon because it is easier: people notice it first.
+- A linked `Icon` needs `ariaLabel`, a linked `Image` needs `alt`: the name of the network, not "icon".
+- An address outside the site opens with `newTab: true`.
+- The number of the cart stands in the top right corner of the box of the icon. With `bgColor` on the icon give it a right `margin` of about 10px, or the number lies inside the circle and cannot be read.
+- A hover goes in `customCss` with `&:hover`.
 
 ## Patterns
 

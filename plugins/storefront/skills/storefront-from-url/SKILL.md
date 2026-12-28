@@ -22,6 +22,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
 1. **Capture.** `node $SF/capture.mjs ref <home> <category> <product> [other pages]`. Take links from `ref/01-*/page.json` and `/sitemap.xml`; one page of each kind is enough. Give every page to one run: it reads three at a time. Look at every screenshot.
 
+   Each page is also looked at with one product in the cart and with the pointer over the header, a card and its button: `states` in `page.json`, `cart-filled.png`, `cart-hover.png`. To get there it presses one "add to cart" of the reference, which makes a cart of its own there; no order or payment request is let through. `compare.mjs` checks the same on our page and lists it first.
+
    Each page is taken at 390, 768, 1440 and 2560 px (`page-<width>.png`, `popup-<width>.png`). `page.json` holds what was measured, and the numbers win over the eye:
 
    | In `page.json` | What it tells |
@@ -72,7 +74,13 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 
    **Popups:** a window with `kind: "site"` becomes a `Modal` with `openAtStart`, its width, corners, background, `backdrop`, `blur` and `closeButton` as measured, and its picture. See the popup pattern in `references/blocks.md`. Say in the report that it opens on every visit and that it does not check anyone's age.
 
-   **Header and footer:** read `references/blocks.md` of `storefront-page-json` and use its `zones.mjs`. From `layout.header` and the screenshots choose the header and footer template closest to it, the cart icon closest to its own (`cart` a trolley, `bag` a shopping bag, `basket` a basket, `tote` a bag with long handles; for its own picture upload it and put an `Image` with `counter: "cart"` in place of the icon), and the header settings: over the first picture with light text, or plain and sticky. Put the menus in `nav`, the social links in `footer.social`, and the space, padding, colour and text style of the reference's menu links in `menus`.
+   **Header and footer:** read "Header and footer" in `references/blocks.md` of `storefront-page-json`, with "Own arrangement" and "Icons and pictures". The templates of `zones.mjs` are a start and not the answer:
+
+   1. Take the closest template, the menus in `nav`, the look of their links in `menus`, and the header settings: over the first picture with light text, or plain and sticky.
+   2. Rearrange the blocks to the rows and columns of the reference with `build.edit_zones(client, site_id, change)`, where `change(header, footer)` gets the props of both zones. Positions come from `layout.header.items` and from the texts of the last section in `views[<width>]`. Take every text, column headings too.
+   3. Signs: the capture cuts every small picture of both zones out with a transparent background, also those drawn as CSS backgrounds, into `header-<n>-<name>.png` and `footer-<n>-<name>.png`; `states.pictures` in `page.json` says the size, the address and whether it is `coloured`. A coloured one, or one of its own shape, is uploaded and placed with `build.picture_link`. Look at each file first. For the cart add `counter: "cart"` and a link to `/cart`.
+   4. Compare the zones at 1440 and 390 before the other pages: they are on every page.
+
    Build the home page first, compare it, and show the person its side picture before the other pages: a wrong direction is cheapest to correct there. Show each following page as it is done.
 9. **Compare.** All the pages in one run, three at a time: `node $SF/compare.mjs --all <site> cmp ref/01-home=home ref/04-about=about ...` (one page: `compare.mjs ref/01-home <site> <slug> cmp/<slug>`). It measures our preview the way the reference was measured, prints what differs at each width, the most visible first, and writes the whole list to `cmp/<slug>/diff.json` and pictures side by side to `side-page-<width>.png`. While fixing, add `--widths 390,1440`; the last run takes all four widths, and its numbers are the ones you report. A page that is compared needs no `shot.mjs`: the pictures are already there.
 
@@ -90,12 +98,12 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
 | --- | --- |
 | Its own categories | The categories come with the products of a real collection, and `CategoryTiles` shows them with its one tile and their own pictures; for the pictures of the reference use a `Grid` of linked `Stack`s that open `/categories/<slug>`. Mock products have no categories and no API creates them: there the linked `Stack`s open `/products` |
 | A card with something we have no block for (rating, colour dots, amount stepper, second photo on hover) | A card is made of the product's name, photo, prices, description, article, stock, marks, cart and heart. Leave the rest out |
-| Search in the header | No such block |
+| Search in the header | A sign that opens `/products`, where the list has a search field; no field in the header itself |
 | Dots over a slider | Dots stand under it |
 | Product cards wider than 280px in a grid | The theme limits a card of a grid to 280px, and no field changes it; a carousel has no such limit |
 | Its own way of writing a price (small kopiykas, "грн.") | The shop writes every price one way, for example `520,00 ₴` |
-| A header or footer arranged another way | Four header and three footer templates. Extra blocks can be added inside; a header has at most two menus of 12 items together, one level of submenus |
-| Social networks without an icon (other than Instagram, TikTok, Facebook, LinkedIn) | An `Image` of their icon with an `alt` and a link |
+| A large menu with pictures, or a menu of more than two levels | At most two menus of 12 items together, one level of submenus. Any arrangement of rows and columns is possible |
+| Buttons that float over the page (up, chat, question) | No such block |
 | Weight, case, spacing and phone sizes per style | The theme holds font, size and line per variant and works out the phone sizes; the rest is `customCss` on a `Text`. Shop blocks keep theirs |
 | A window that opens once per visitor | `openAtStart` opens on every visit |
 | Filters, masks, cut-out shapes, blending | Not in custom CSS. Flatten the picture with them, or leave the effect out |

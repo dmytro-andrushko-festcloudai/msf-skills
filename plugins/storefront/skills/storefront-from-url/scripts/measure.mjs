@@ -120,6 +120,8 @@ function snapshot() {
   function headerItems(root) {
     const items = [];
     const walk = (e) => {
+      // A wrapper without a box of its own measures nothing, but what is in it is seen.
+      if (getComputedStyle(e).display === 'contents') return [...e.children].forEach(walk);
       if (!visible(e) || unseen(e)) return;
       const text = ownText(e);
       const picture = e.matches('img, svg, picture');

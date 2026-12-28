@@ -12,6 +12,7 @@
 | "it may refuse automated visitors" on capture | The site blocks scripts, or the address is wrong | Tell the person; do not build from an empty capture |
 | "This address cannot be used" | `tel:` and `mailto:` are not allowed in links | Link to `/contact` |
 | "nav.social: social links are blocks of the footer" | Social links are not part of the menus | Put them in `footer.social` as `{ icon, href }` |
+| Your own columns of the footer are gone | `zones.mjs` ran after them and wrote the zone again | Lay out the template first, rearrange after it, both in the same script |
 | Product fields are not where you sent them | You send `title`, the list returns `name` | Compare by `name` |
 | The font of the reference looks different on its screenshots | It is declared only with `local()`, so visitors without it see the next family of the list | Copy what is on the screenshot, and name it in the report |
 | A link of the menu opens a window over the home page | The site has no page of its own for it | Make it an ordinary page: `popups[0]` holds its texts, `popup-1440.png` its look |

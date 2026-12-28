@@ -41,6 +41,18 @@ class Builders(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'p: .*carousel'):
             build.finish([build.section('s', 'S', [build.column('col', [products])])])
 
+    def test_the_header_and_the_footer_are_changed_in_place_and_saved_with_the_rest_of_the_page(self):
+        store = Store()
+        logo = {'mediaId': 'm', 'src': '/media/x.png'}
+
+        def change(header, footer):
+            footer['children'] = [build.picture_link('insta', logo, 'https://instagram.com/x', 'Instagram', 44, 44)]
+
+        build.edit_zones(store, 'site', change)
+        self.assertEqual([n['props']['id'] for n in store.saved['content']], ['site-header', 'old', 'site-footer'])
+        props = store.saved['content'][-1]['props']['children'][0]['props']
+        self.assertEqual((props['width'], props['height'], props['alt'], props['onClick']), ('44px', '44px', 'Instagram', {'kind': 'link', 'href': 'https://instagram.com/x', 'newTab': True}))
+
     def test_an_id_used_twice_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'twice'):
             build.finish([build.text('a', 'x'), build.text('a', 'y')])
