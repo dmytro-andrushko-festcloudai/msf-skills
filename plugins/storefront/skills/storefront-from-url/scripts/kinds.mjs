@@ -32,7 +32,7 @@ export function kindOf(section) {
   if (slides && kind === 'hero') blocks = ['Carousel', 'Stack', ...usual];
   else if (slides) blocks = usual.map((block) => (block === 'Grid' ? 'Carousel' : block));
   const list = kind === 'products' && slides ? blocks.join(', ').replace('ProductList', 'ProductList (layout: carousel)') : blocks.join(', ');
-  const use = [list && `Section: ${list}`, NOTES[kind]].filter(Boolean).join('; ');
+  const use = [list && `Section: ${list}`, NOTES[kind], section.pageMenu && 'page menu: Stack (nav) of Links that scroll'].filter(Boolean).join('; ');
   const missing = [['table', inside.table], ['tabs', inside.tabs], ['drawing or animation', inside.canvas]].filter(([, has]) => has).map(([name]) => name).concat(inside.lacks);
   return { kind, blocks, use, missing };
 }

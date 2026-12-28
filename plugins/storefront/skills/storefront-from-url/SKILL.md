@@ -28,6 +28,7 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    | --- | --- |
    | `layout.header.items[].anchor` | `center`: keeps its distance to the middle; `edge`: stays at a side of the screen |
    | `layout.sections[]` | order, `kind` and `use` (what the section is and which blocks replace it), height, background, padding, `maxWidth` of the content, `fullScreen`, `slides`, ready `css`, and `missing`: what neither a block nor custom CSS can do |
+   | `layout.pageMenu` | a menu of the parts of the page (contents, topics, groups of questions), its `items`, the `section` it stands in and whether it is `sticky`; `null` when there is none |
    | `headerStates.behaviour` | `headerScroll`, and whether the header lies over the first section |
    | `popups[]` | every window over the page, per width. `kind: "cookies"` is never copied |
    | `views[<width>]` | texts with their size and number of lines, `images`, `buttons`, `grids` with columns, gap and the look of a `card`; each with ready `css` where the fields are not enough |
@@ -60,7 +61,8 @@ Recreate the reference with our theme, blocks and shop, on a local dev server, a
    1. What does it do for a visitor: sell, explain, answer, collect a contact, show the way? The replacement must do the same. Products are a live `ProductList`, never cards typed by hand; categories of a real collection are `CategoryTiles`, or, when the tiles of the reference have pictures of their own, linked `Stack`s ("Categories" below); questions are an `Accordion` with an `AccordionItem` for each; a form is a `Form`.
    2. Which blocks give its layout: `use`, corrected by the picture.
    3. Which looks have no field: put the ready `css` of the section, card, picture or button in `customCss`, and write more by `references/custom-css.md` of `storefront-page-json` (overlap, uneven columns, a hover, a badge). Do not give up a distinctive detail before looking there.
-   4. What is in `missing` or still impossible: take the closest look, and list it in the report.
+   4. Which small parts stand beside the content: a page menu (`layout.pageMenu`), a filter, a note, a side column. Take the texts of the whole section, not only of its main list. A page menu is built by "Page menu" in `references/blocks.md` of `storefront-page-json`; click every link of it in the preview at 1440 and 390.
+   5. What is in `missing` or still impossible: take the closest look, and list it in the report.
 
    **Categories:** `python3 $SF/site.py categories <site>` prints the address of each category, how many products it has and the first of them. For every tile, button or banner of the reference that leads to a part of its catalog, open where it leads there, then take the category whose **products** match. The name is not enough: a category called like the tile may hold one gift set while the goods stand in another. A category with no or hardly any of the expected products goes in the report.
 

@@ -1,5 +1,7 @@
 // What differs between the measurements of the reference and of our page: each difference has a place, a name and both values.
 
+import { pageMenuOf } from './menu.mjs';
+
 const NEAR = 8;
 const HEIGHT = 24;
 const PRICE = /(?:[$€£₴¥]\s?\d|\d[\d\s.,]*\s?(?:[$€£₴¥]|грн|uah|usd|eur|zł|pln|kč|руб))/i;
@@ -121,6 +123,9 @@ export function differences(reference, ours) {
     near(where, 'height', a.height, b.height, HEIGHT, 25);
     near(where, 'content from the left', a.content.x, b.content.x, NEAR, 30);
     near(where, 'width of the content', a.content.width, b.content.width, NEAR, 30);
+    const narrowest = (questions) => Math.min(...questions.map((q) => q.width));
+    // Without questions to measure in the reference, ours are to be as wide as the widest of them.
+    if (two.questions.length >= 2) near(where, 'width of the narrowest question', one.questions.length ? narrowest(one.questions) : Math.max(...two.questions.map((q) => q.width)), narrowest(two.questions), NEAR, 45);
     exact(where, 'slides', a.slides > 1, b.slides > 1, 60);
     exact(where, 'picture behind', a.picture, b.picture, 60);
     if (!a.picture && !b.picture) color(where, 'background', onPage(a.background, page.one), onPage(b.background, page.two), 45);
@@ -141,11 +146,12 @@ export function differences(reference, ours) {
       const end = shop ? goodsFrom(side, own) : Infinity;
       return side.texts.filter((t) => t.x < width && t.x + t.width > 0 && t.y < end);
     };
-    const { pairs, extra } = pairBy(words(one, grid), words(two, other), (t) => plain(t.text));
+    const { pairs, extra } = pairBy(words(one, grid), words(two, other), (t) => `${page.menu.has(t) ? 'menu ' : ''}${plain(t.text)}`);
     const split = withoutSplit(pairs.filter(([, pair]) => !pair).map(([text]) => text), extra);
     for (const [text, pair] of pairs) {
       const name = short(text.text);
       if (split.has(text)) continue;
+      if (!pair && page.menu.has(text)) continue;
       if (!pair) { if (plain(text.text)) present(where, `text ${name}`, 70); continue; }
       near(where, `size of ${name}`, text.size, pair.size, 1, 40);
       near(where, `line height of ${name}`, text.line, pair.line, 2, 15);
@@ -183,12 +189,14 @@ export function differences(reference, ours) {
     header(one.header, two.header);
     // A reference that scrolls sideways by mistake is not to be copied.
     check('page', 'scrolls sideways', one.overflow, two.overflow, !two.overflow, 100);
+    const [menu, ownMenu] = [pageMenuOf(one), pageMenuOf(two)];
+    if (menu) exact('page', `page menu: ${menu.texts.map((t) => t.text).join(', ')}`, 'there', ownMenu ? 'there' : 'missing', 85);
     const pairs = pairSections(one.sections, two.sections);
-    const part = (view, index) => Object.fromEntries([['section', view.sections[index]], ...['texts', 'images', 'buttons', 'grids'].map((name) => [name, view[name].filter((x) => x.section === index)])]);
+    const part = (view, index) => Object.fromEntries([['section', view.sections[index]], ...['texts', 'images', 'buttons', 'grids', 'questions'].map((name) => [name, (view[name] ?? []).filter((x) => x.section === index)])]);
     const nameOf = (s, i) => s.title.slice(0, 40) || `section ${i + 1}`;
     one.sections.forEach((s, i) => {
       if (!pairs.has(i)) present(nameOf(s, i), 'section', 90);
-      else section(nameOf(s, i), part(one, i), part(two, pairs.get(i)), { one: one.background ?? reference.bodyBackground, two: two.background });
+      else section(nameOf(s, i), part(one, i), part(two, pairs.get(i)), { one: one.background ?? reference.bodyBackground, two: two.background, menu: new Set([...(menu?.texts ?? []), ...(ownMenu?.texts ?? [])]) });
     });
     two.sections.forEach((s, i) => { if (![...pairs.values()].includes(i)) check(nameOf(s, i), 'section', 'nothing', 'there', false, 80); });
   }

@@ -1,5 +1,6 @@
 // Measures a page in numbers, the same way on the reference and on our preview.
 import { kindOf } from './kinds.mjs';
+import { pageMenuOf } from './menu.mjs';
 
 /** Runs inside the page, so it can use nothing from this file. */
 function snapshot() {
@@ -140,9 +141,10 @@ function snapshot() {
   }
 
   const bar = headerElement?.getBoundingClientRect();
+  // Three or more are a menu of the page.
   const isSkipLink = (e) => {
     const links = e.querySelectorAll('a');
-    return links.length > 0 && [...links].every((a) => a.getAttribute('href')?.startsWith('#')) && clean([...links].map((a) => a.textContent).join('')) === clean(e.textContent) && e.getBoundingClientRect().height < 80;
+    return links.length > 0 && links.length < 3 && [...links].every((a) => a.getAttribute('href')?.startsWith('#')) && clean([...links].map((a) => a.textContent).join('')) === clean(e.textContent) && e.getBoundingClientRect().height < 80;
   };
   // A wrapper of the header is the header; a layer with nothing written on it is decoration.
   const outside = (e) => {
@@ -313,6 +315,21 @@ function snapshot() {
     return color && !clear(color) ? `${size} ${rgb(color)}` : null;
   };
   const grids = [];
+  // The row of a question: up from the button, which may be only its sign, while nothing else is written in it.
+  const questionRow = (button) => {
+    const words = (e) => clean(e.innerText);
+    let row = button;
+    while (!/\p{L}/u.test(words(row)) && row.parentElement) row = row.parentElement;
+    while (row.parentElement && words(row.parentElement) === words(row)) row = row.parentElement;
+    return row;
+  };
+  const staysOnScreen = (e) => {
+    for (let c = e; c && c !== document.body; c = c.parentElement) if (getComputedStyle(c).position === 'sticky') return true;
+    return false;
+  };
+  const questions = [...document.querySelectorAll('summary, [aria-expanded][aria-controls], h2 [aria-expanded], h3 [aria-expanded], h4 [aria-expanded]')]
+    .filter((e) => visible(e) && sectionOf(e) >= 0)
+    .map((e) => ({ text: clean(questionRow(e).innerText).slice(0, 300), width: round(questionRow(e).getBoundingClientRect().width), section: sectionOf(e) }));
   for (const e of document.querySelectorAll('body *')) {
     if (e.matches('script, style, noscript, template') || e.closest('.gm-style, .leaflet-container, .mapboxgl-map') || !visible(e) || unseen(e)) continue;
     const s = getComputedStyle(e);
@@ -328,7 +345,7 @@ function snapshot() {
       texts.push({
         text: text.slice(0, 300), ...box(range.getBoundingClientRect()), section,
         lines: lines.sort((a, b) => a - b).filter((y, i) => i === 0 || y - lines[i - 1] > line * 0.5).length,
-        size, line, weight: Number(s.fontWeight), family: s.fontFamily, transform: s.textTransform, spacing: parseFloat(s.letterSpacing) || 0, color: rgb(s.color), align: s.textAlign, italic: s.fontStyle === 'italic',
+        size, line, weight: Number(s.fontWeight), family: s.fontFamily, transform: s.textTransform, spacing: parseFloat(s.letterSpacing) || 0, color: rgb(s.color), align: s.textAlign, italic: s.fontStyle === 'italic', ...(staysOnScreen(e) ? { sticky: true } : {}),
       });
     }
     if (e.matches('img') || pictureOf(e)) {
@@ -368,7 +385,7 @@ function snapshot() {
         ...backgroundOf(e), content: { x: round(left), width: round(right - left) }, css: cssOf(e), slides: Math.max(slidesOf(e), waiting.length), ...(waiting.length ? { slidePictures: slidePicturesOf(waiting) } : {}), inside: insideOf(e), padding: [round(parseFloat(style.paddingTop)), round(parseFloat(style.paddingBottom))],
       };
     }),
-    texts, images, buttons, grids,
+    texts, images, buttons, grids, questions,
   };
 }
 
@@ -416,13 +433,15 @@ export function layoutOf(views, tall) {
   };
   const wider = pairs(wide.sections);
   const taller = tall ? pairs(tall.sections) : [];
+  const menu = pageMenuOf(usual);
   return {
+    pageMenu: menu && { items: menu.texts.map((t) => t.text), section: menu.section, sticky: menu.texts.some((t) => t.sticky) },
     header: usual.header && { ...usual.header, ...(limited ? { maxWidth: wideRow.width } : {}), items },
     sections: usual.sections.map(({ inside, ...section }, index) => {
       const pair = wider[index];
       const anchor = pair ? anchorOf(viewOf(usual, section.content), viewOf(wide, pair.content)) : null;
       const grown = taller[index] ? taller[index].height - section.height : 0;
-      const facts = { ...section, inside, first: usual.sections.slice(0, index).every((s) => s.height < 100), last: index === usual.sections.length - 1, view: usual, grids: usual.grids.filter((g) => g.section === index), texts: usual.texts.filter((t) => t.section === index && t.x < usual.width && t.x + t.width > 0) };
+      const facts = { ...section, inside, pageMenu: menu?.section === index, first: usual.sections.slice(0, index).every((s) => s.height < 100), last: index === usual.sections.length - 1, view: usual, grids: usual.grids.filter((g) => g.section === index), texts: usual.texts.filter((t) => t.section === index && t.x < usual.width && t.x + t.width > 0) };
       return { ...section, ...kindOf(facts), anchor, ...(anchor === 'center' ? { maxWidth: pair.content.width } : {}), fullScreen: tall ? Math.abs(grown - (tall.height - usual.height)) <= NEAR : null };
     }),
   };

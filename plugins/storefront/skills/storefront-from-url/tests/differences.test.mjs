@@ -111,3 +111,31 @@ test('looks at our site only on this computer', () => {
 test('the same words written in two blocks are not a difference', async () => {
   assert.deepEqual(await changed(['<footer>© Small shop</footer>', '<footer><p>© Small</p><p>shop</p></footer>']), []);
 });
+
+const FAQ = (groups) => `<style>*{margin:0} body{font:16px/24px Verdana} section{padding:40px 120px} .column{display:flex;flex-direction:column;align-items:flex-start;width:900px} .column>*{align-self:stretch} .column>.hug{align-self:auto} button{display:flex;justify-content:space-between;width:100%;border:0;background:none;font:inherit}</style>
+<main><section><h2>Questions</h2><div class="column">${groups}</div></section></main><footer>© Small shop</footer>`;
+const group = (look, ...questions) => `<div class="${look}">${questions.map((q) => `<div><h3><button aria-expanded="false">${q}<span>+</span></button></h3></div>`).join('')}</div>`;
+const LONG = 'What do I do when the address of the delivery was wrong in my order?';
+const narrow = async (reference, ours) => differences(await look(reference), await look(ours)).list.filter((d) => d.what === 'width of the narrowest question');
+
+test('names a group of questions that is only as wide as its longest question', async () => {
+  const [found, ...more] = await narrow(FAQ(group('', LONG) + group('', 'How old?', 'Where is it?')), FAQ(group('', LONG) + group('hug', 'How old?', 'Where is it?')));
+  assert.equal(more.length, 0);
+  assert.equal(found.reference, 900);
+  assert.ok(found.ours < 300, `${found.ours}`);
+});
+
+test('finds a narrow group when the questions of the reference cannot be told', async () => {
+  const plain = FAQ(`<div><p>${LONG}</p></div><div><p>How old?</p></div>`);
+  assert.equal((await narrow(plain, FAQ(group('', LONG) + group('hug', 'How old?')))).length, 1);
+  assert.deepEqual(await narrow(plain, FAQ(group('', LONG) + group('', 'How old?'))), []);
+});
+
+test('takes the row of a question, not its sign, and reads a reference measured before', async () => {
+  const sign = FAQ([LONG, 'How old?'].map((q) => `<div style="display:flex;justify-content:space-between"><h3>${q}</h3><h3><button style="width:20px" aria-expanded="false">+</button></h3></div>`).join(''));
+  const ours = FAQ(group('', LONG, 'How old?'));
+  assert.deepEqual(await narrow(sign, ours), []);
+  const old = await look(ours);
+  delete old.views[1440].questions;
+  assert.deepEqual(differences(old, await look(ours)).list, []);
+});

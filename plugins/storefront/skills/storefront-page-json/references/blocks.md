@@ -172,7 +172,13 @@ An address in a header or footer is a page of the site or `https://`. Start from
 ## Patterns
 
 - **Centred content column:** `widthMode: "fill"`, `maxWidth: "1200px"`, `margin: "0 auto"`. `maxWidth` alone leaves it on the left. Inside a centring section use `widthMode: "fixed"`, `width: "100%"` with the same two props.
+- **Block as wide as its column:** `widthMode: "fill"` on the block and on every `Stack` between it and the column. A `Stack` without `widthMode` is only as wide as its content, so groups under each other (a title and an `Accordion`) come out with different widths.
 - **Banner:** a section with `backgroundImage`, `minHeight`, `verticalAlign: "center"`, and a `bgColor` close to the picture for the moment before it loads.
+- **Page menu** (links to the parts of the same page: contents of a document, topics, groups of questions): give each part a `Stack` with its own `id`. In the content column put a row (`direction: "row"`, `gap`) of two: a `Stack` with `as: "nav"`, `widthMode: "fixed"`, `width`, holding a `Link` for each part with `onClick: { "kind": "scroll", "id": "<id of the part>" }`; and a `Stack` with `widthMode: "fill"` holding the parts.
+  - Stays on the screen: `customCss: "position: sticky; top: 120px; @tablet { position: relative; top: 0; }"` on the menu, `top` below a header that stays.
+  - Tablet and phone: `adaptive.tablet` with `direction: "column"` on the row and `widthMode: "fill"` on the menu.
+  - Above the parts instead of beside them: the menu is a row with `wrap: true`.
+  - No block marks the link of the part being read; colour the links on `&:hover` and say so in the report.
 - **Slide that is a link:** a `Stack` with the `onClick` and the `Image` inside it. An `Image` with its own `onClick` keeps its natural width in a `Carousel`.
 - **Other pictures on a phone:** two `Carousel`s (or `Image`s), one with `hidden: true` in `adaptive.mobile`, the other `hidden: true` with `hidden: false` there.
 - **Popup with a picture from edge to edge:** a `Modal` with `padding: "0"`, an `Image` first, then a `Stack` with the padding, the texts and the buttons. For buttons under each other on a phone give their row `adaptive: { "mobile": { "direction": "column" } }`.

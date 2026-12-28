@@ -6,6 +6,7 @@
 | A tall empty band under a banner slider | `aspectRatio` has no effect on library pictures | `customCss: "height: auto;"` on the `Image` |
 | Empty places on a screenshot of the reference | Its pictures load late | Look at `images` in `page.json` and in the captured page before leaving a picture out |
 | A tile grid is narrower than the column | The parent aligns children to the start | `widthMode: "fixed"`, `width: "100%"` on the `Grid` and its column, then check |
+| Groups of questions (or any groups under each other) have different widths, and one jumps when an answer opens | A `Stack` without `widthMode` is as wide as its longest line, and `fill` on the `Accordion` fills only that `Stack` | `widthMode: "fill"` on every `Stack` between the content column and the block |
 | "Spacing: 1 to 4 sizes" on push | `calc()` is not a size | Use plain sizes and `maxWidth` with `margin: "0 auto"` |
 | The menu drifts away from the logo on a wide screen | It fills the row, while the reference keeps it in the middle | Header items with `anchor: "center"` around the logo: the `split` template |
 | "it may refuse automated visitors" on capture | The site blocks scripts, or the address is wrong | Tell the person; do not build from an empty capture |
