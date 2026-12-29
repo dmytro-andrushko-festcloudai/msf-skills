@@ -62,7 +62,7 @@ def set_contact(client, store_id, phone, email):
 
 def shared_fonts():
     """The font names every site may use, as the schema of the checkout lists them."""
-    path = os.path.join(os.environ.get('STOREFRONT_REPO', '.'), 'poc/packages/block-schema/src/theme-rules.ts')
+    path = os.path.join(os.environ.get('STOREFRONT_REPO', '.'), 'msf/packages/block-schema/src/theme-rules.ts')
     try:
         with open(path) as handle:
             listed = re.search(r'THEME_FONTS = \[(.*?)\]', handle.read(), re.S)

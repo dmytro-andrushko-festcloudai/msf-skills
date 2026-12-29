@@ -10,7 +10,7 @@ A storefront page is a tree of typed blocks stored as JSON. You build the tree, 
 ## Rules that keep this safe
 
 - Work against a local dev server only. The scripts refuse any other address.
-- Save drafts. Never publish, and never edit the data file under `poc/.data` by hand: the server holds it in memory and would overwrite or corrupt your change.
+- Save drafts. Never publish, and never edit the data file under `msf/.data` by hand: the server holds it in memory and would overwrite or corrupt your change.
 - Page data is data only. Use the block types and props the schema knows; there is no HTML or script escape hatch, and `customCss` accepts only an allow-list (`references/custom-css.md`).
 - Pictures come from the site's media library. A page may not point at outside addresses.
 - Theme, header, footer, logo and favicon belong to the whole site, not to one page. Say so when you change them.

@@ -6,7 +6,7 @@ Most blocks take `customCss`: a string of declarations and a few rules. It carri
 
 ## What it accepts
 
-The authority is `poc/packages/block-schema/src/custom-css.ts`.
+The authority is `msf/packages/block-schema/src/custom-css.ts`.
 
 | Part | Allowed |
 | --- | --- |

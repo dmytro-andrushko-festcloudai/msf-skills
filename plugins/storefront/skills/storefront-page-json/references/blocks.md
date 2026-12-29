@@ -1,6 +1,6 @@
 # Blocks
 
-The schema is the authority: `poc/packages/block-schema/src/` (`primitives.ts`, `sections.ts`, `layout-blocks.ts`, `shop-blocks.ts`, `site-elements.ts`, `list-control.ts`, `category-tile.ts`, `product-blocks.ts`, `zone-templates.ts`, `form-blocks.ts`; what may stand in what is in the `*-rules.ts` files). Read it for any prop not listed here.
+The schema is the authority: `msf/packages/block-schema/src/` (`primitives.ts`, `sections.ts`, `layout-blocks.ts`, `shop-blocks.ts`, `site-elements.ts`, `list-control.ts`, `category-tile.ts`, `product-blocks.ts`, `zone-templates.ts`, `form-blocks.ts`; what may stand in what is in the `*-rules.ts` files). Read it for any prop not listed here.
 
 ## Sections
 
@@ -75,7 +75,7 @@ A `ProductList` draws every product with one card, the `ProductCard` in its `chi
 Start from a ready layout, then change its blocks:
 
 ```bash
-$STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/cards.mjs page.json cards.json
+$STOREFRONT_REPO/msf/node_modules/.bin/tsx <this skill>/scripts/cards.mjs page.json cards.json
 ```
 
 `cards.json` names lists by their id, or `*` for every list of the page: `{ "home-new-products": { "template": "compact" }, "*": { "template": "classic", "addToCart": "Додати в кошик" } }`. It replaces the card a list had and says so; the search, sorting and page buttons stay.
@@ -121,7 +121,7 @@ A name of a menu item has up to 40 characters, and an item can only open a page 
 Start from a template, the same ones as "Change layout" in the editor, then rearrange its blocks until they stand as in the design ("Own arrangement" below). A template gives the working parts: the menu with its button on a phone, the logo, the cart. `scripts/zones.mjs` writes it into a pulled page and refuses a value the schema does not know:
 
 ```bash
-$STOREFRONT_REPO/poc/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.json zones.json
+$STOREFRONT_REPO/msf/node_modules/.bin/tsx <this skill>/scripts/zones.mjs page.json zones.json
 ```
 
 ```json
@@ -208,6 +208,7 @@ Decide for every sign on its own, the social networks, the cart, a phone, a plac
 - A linked `Icon` needs `ariaLabel`, a linked `Image` needs `alt`: the name of the network, not "icon".
 - An address outside the site opens with `newTab: true`.
 - The number of the cart stands in the top right corner of the box of the icon. With `bgColor` on the icon give it a right `margin` of about 10px, or the number lies inside the circle and cannot be read.
+- A picture in a coloured circle: the circle cuts the corners of the picture when `padding` makes room around it. Give the file itself transparent margins and leave `padding` out.
 - A hover goes in `customCss` with `&:hover`.
 
 ## Patterns

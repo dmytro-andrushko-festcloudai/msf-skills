@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Gives the product lists of a pulled page one of the editor's ready cards.
-// Run with the repository's tsx: $STOREFRONT_REPO/poc/node_modules/.bin/tsx cards.mjs page.json cards.json
+// Run with the repository's tsx: $STOREFRONT_REPO/msf/node_modules/.bin/tsx cards.mjs page.json cards.json
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +13,7 @@ const stop = (message) => {
 };
 if (!repo || !pageFile || !specFile) stop('Usage: STOREFRONT_REPO=<checkout> tsx cards.mjs page.json cards.json');
 
-const source = (name) => import(pathToFileURL(join(repo, 'poc/packages/block-schema/src', name)).href);
+const source = (name) => import(pathToFileURL(join(repo, 'msf/packages/block-schema/src', name)).href);
 const { CARD_TEMPLATES, cardFrom } = await source('card-templates.ts');
 const { validatePage } = await source('validate.ts');
 

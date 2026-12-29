@@ -26,7 +26,7 @@ class Cards(unittest.TestCase):
             for path, data in zip(paths, (page, spec)):
                 with open(path, 'w') as handle:
                     json.dump(data, handle)
-            done = subprocess.run([os.path.join(REPO, 'poc/node_modules/.bin/tsx'), SCRIPT, *paths], capture_output=True, text=True)
+            done = subprocess.run([os.path.join(REPO, 'msf/node_modules/.bin/tsx'), SCRIPT, *paths], capture_output=True, text=True)
             with open(paths[0]) as handle:
                 return done, json.load(handle)
 

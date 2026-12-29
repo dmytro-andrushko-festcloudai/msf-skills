@@ -22,7 +22,7 @@
 | `text ... nothing -> there` | Remove it, or say why it stays |
 | `section ... there -> missing` | Build it, or name the block we lack |
 | `cart with a product`: `place of the number`, `outside the icon` | The number stands in the top right corner of the box of the cart icon. A circle drawn by `customCss` fills that box and hides it: give the `Icon` a right `margin`, so the box is wider than the circle |
-| `under the pointer: ...` | `customCss` with `&:hover` on that block. The cart icon also fades by itself; `opacity` there cannot be turned off, say so in the report |
+| `under the pointer: ...` | `customCss` with `&:hover` on that block. The cart also fades by itself: `&:hover { opacity: 1; }` when the reference's does not |
 | `header: ...` or `footer: ...` `picture in colour`, `picture that opens the same address` | An `Image` of the picture the capture cut out, with the same link ("Icons and pictures" in `blocks.md`) |
 | header or footer: texts in another place, a column missing | Rearrange the blocks of the zone ("Own arrangement" in `blocks.md`), do not look for another template |
 | `window` | The fields of the `Modal` |

@@ -16,7 +16,7 @@ Claude Code skills for the multi-storefront (MSF).
 
 ## Requirements
 
-- A checkout of the storefront repository with `poc/` dependencies installed and the dev server running (`next dev`, port 3100 by default).
+- A `meta4` checkout with the storefront dependencies installed (`npm run msf:install`) and the dev server running (`npm run msf:dev`, port 3100 by default).
 - Python 3 and Google Chrome.
 - The Figma MCP server, signed in, when the source is a Figma frame.
 

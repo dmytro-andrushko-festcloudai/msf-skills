@@ -72,16 +72,16 @@ test('all the custom CSS it writes passes the real rules', { skip: !REPO }, () =
   const css = [...layout.sections, ...views[1440].buttons, ...views[1440].images, ...views[1440].grids.map((g) => g.card)].map((e) => e.css).filter(Boolean);
   assert.ok(css.length >= 4);
   const file = join(mkdtempSync(join(tmpdir(), 'css-')), 'check.mts');
-  writeFileSync(file, `import { parseCustomCss } from ${JSON.stringify(join(REPO, 'poc/packages/block-schema/src/custom-css.ts'))};\nconst bad = ${JSON.stringify(css)}.flatMap((c) => parseCustomCss(c).issues.map((i) => i.message + ' in ' + c));\nconsole.log(bad.join('\\n'));`);
-  const done = spawnSync(join(REPO, 'poc/node_modules/.bin/tsx'), [file], { encoding: 'utf8' });
+  writeFileSync(file, `import { parseCustomCss } from ${JSON.stringify(join(REPO, 'msf/packages/block-schema/src/custom-css.ts'))};\nconst bad = ${JSON.stringify(css)}.flatMap((c) => parseCustomCss(c).issues.map((i) => i.message + ' in ' + c));\nconsole.log(bad.join('\\n'));`);
+  const done = spawnSync(join(REPO, 'msf/node_modules/.bin/tsx'), [file], { encoding: 'utf8' });
   assert.equal(done.status, 0, done.stderr);
   assert.equal(done.stdout.trim(), '');
 });
 
 test('offers only blocks the site has', { skip: !REPO }, () => {
   const file = join(mkdtempSync(join(tmpdir(), 'blocks-')), 'check.mts');
-  writeFileSync(file, `import { kindOf } from ${JSON.stringify(new URL('../scripts/kinds.mjs', import.meta.url).pathname)};\nimport * as schema from ${JSON.stringify(join(REPO, 'poc/packages/block-schema/src/index.ts'))};\nconst used = new Set(${JSON.stringify(layout.sections.flatMap((s) => s.blocks))});\nconsole.log([...used, 'Section', 'Carousel'].filter((type) => !Object.values(schema).some((v) => v && typeof v === 'object' && Object.hasOwn(v, type) && v[type]?.schema)).join(' '));`);
-  const done = spawnSync(join(REPO, 'poc/node_modules/.bin/tsx'), [file], { encoding: 'utf8' });
+  writeFileSync(file, `import { kindOf } from ${JSON.stringify(new URL('../scripts/kinds.mjs', import.meta.url).pathname)};\nimport * as schema from ${JSON.stringify(join(REPO, 'msf/packages/block-schema/src/index.ts'))};\nconst used = new Set(${JSON.stringify(layout.sections.flatMap((s) => s.blocks))});\nconsole.log([...used, 'Section', 'Carousel'].filter((type) => !Object.values(schema).some((v) => v && typeof v === 'object' && Object.hasOwn(v, type) && v[type]?.schema)).join(' '));`);
+  const done = spawnSync(join(REPO, 'msf/node_modules/.bin/tsx'), [file], { encoding: 'utf8' });
   assert.equal(done.status, 0, done.stderr);
   assert.equal(done.stdout.trim(), '');
 });

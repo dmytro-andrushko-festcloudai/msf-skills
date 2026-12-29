@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lays out the header and footer of a pulled page with the editor's own templates.
-// Run with the repository's tsx: $STOREFRONT_REPO/poc/node_modules/.bin/tsx zones.mjs page.json zones.json
+// Run with the repository's tsx: $STOREFRONT_REPO/msf/node_modules/.bin/tsx zones.mjs page.json zones.json
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +13,7 @@ const stop = (message) => {
 };
 if (!repo || !pageFile || !specFile) stop('Usage: STOREFRONT_REPO=<checkout> tsx zones.mjs page.json zones.json');
 
-const source = (name) => import(pathToFileURL(join(repo, 'poc/packages/block-schema/src', name)).href);
+const source = (name) => import(pathToFileURL(join(repo, 'msf/packages/block-schema/src', name)).href);
 const { HEADER_TEMPLATES, FOOTER_TEMPLATES, headerFrom, footerFrom, zoneContentOf } = await source('zone-templates.ts');
 const { CART_PROPS, LOGO_PROPS } = await source('site-elements.ts');
 const { validatePage } = await source('validate.ts');
